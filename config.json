@@ -1,0 +1,27 @@
+{
+  "title": "AI Research Atlas",
+  "description": "Daily network of recent AI/ML papers from arXiv, grouped by topic.",
+  "categories": [
+    { "id": "cs.AI", "label": "cs.AI", "query": "cat:cs.AI", "limit": 80 },
+    { "id": "cs.LG", "label": "cs.LG", "query": "cat:cs.LG", "limit": 90 },
+    { "id": "cs.CL", "label": "cs.CL", "query": "cat:cs.CL", "limit": 70 },
+    { "id": "cs.CV", "label": "cs.CV", "query": "cat:cs.CV", "limit": 80 },
+    { "id": "stat.ML", "label": "stat.ML", "query": "cat:stat.ML", "limit": 50 },
+    {
+      "id": "cs.PHYS",
+      "label": "cs.PHYS",
+      "title": "Physics (cs.PHYS): physics.data-an, physics.comp-ph, physics.gen-ph, physics.soc-ph",
+      "query": "(cat:physics.data-an OR cat:physics.comp-ph OR cat:physics.gen-ph OR cat:physics.soc-ph)",
+      "match": ["physics.data-an", "physics.comp-ph", "physics.gen-ph", "physics.soc-ph"],
+      "limit": 50
+    }
+  ],
+  "request": {
+    "api_url": "https://export.arxiv.org/api/query",
+    "page_size": 100,
+    "delay_seconds": 3.0,
+    "retries": 4,
+    "timeout_seconds": 60,
+    "user_agent": "ai-research-atlas/1.0 (personal research visualizer; daily refresh)"
+  }
+}

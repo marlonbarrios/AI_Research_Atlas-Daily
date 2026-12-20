@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>About · AI Research Atlas</title>
+<meta name="description" content="What AI Research Atlas is, how the daily arXiv pipeline works, and how to use the network, trends, snapshots and PDF downloads.">
+<script>
+  /* Apply the saved (or system) color theme before first paint. */
+  (function () {
+    var theme = 'dark';
+    try {
+      var saved = localStorage.getItem('atlas-theme');
+      if (saved === 'light' || saved === 'dark') theme = saved;
+      else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) theme = 'light';
+    } catch (e) { /* storage blocked: stay dark */ }
+    document.documentElement.setAttribute('data-theme', theme);
+  })();
+</script>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #060a13;
+    --glow-1: rgba(28, 58, 110, 0.55);
+    --glow-2: rgba(46, 28, 92, 0.35);
+    --glow-mid: rgba(7, 11, 20, 0);
+    --panel: #0c1526;
+    --panel-2: #101c33;
+    --border: #1d2c48;
+    --border-soft: #15223a;
+    --text: #e7eefb;
+    --text-strong: #f4f8ff;
+    --text-soft: #dce7f8;
+    --text-body: #cfdbee;
+    --muted: #8ea2c0;
+    --faint: #62779a;
+    --accent: #38bdf8;
+    --accent-2: #818cf8;
+    --selection: rgba(56, 189, 248, 0.35);
+    --scroll-thumb: #24365a;
+    --scroll-thumb-hover: #33507f;
+    --topbar-bg: rgba(8, 13, 24, 0.82);
+    --panel-bg: rgba(13, 22, 40, 0.72);
+    --control-bg: rgba(14, 24, 44, 0.95);
+    --card-bg: rgba(15, 26, 46, 0.72);
+    --card-bg-soft: rgba(15, 26, 46, 0.42);
+    --code-bg: rgba(5, 9, 18, 0.78);
+    --accent-border: rgba(56, 189, 248, 0.6);
+    --accent-soft: rgba(56, 189, 248, 0.14);
+    --accent-ink: #e4f6ff;
+    --accent-muted: #9fd8f7;
+    --primary-bg: linear-gradient(180deg, #4cc9fb, #1fa6e4);
+    --primary-border: rgba(147, 222, 255, 0.75);
+    --primary-text: #041321;
+    --pill-bg: rgba(148, 163, 184, 0.13);
+    --pill-bg-soft: rgba(148, 163, 184, 0.09);
+    --pill-border: rgba(148, 163, 184, 0.26);
+    --pill-text: #cfdcf1;
+    --up: #34d399;
+    --up-text: #6ee7b7;
+    --up-bg: rgba(52, 211, 153, 0.14);
+    --legend-line: rgba(147, 197, 253, 0.75);
+    --legend-line-dash: rgba(148, 163, 184, 0.65);
+    --step-num-bg: rgba(56, 189, 248, 0.14);
+    --step-num-text: #7dd3fc;
+    --select-chevron: none;
+    --radius: 14px;
+    --font: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  :root[data-theme="light"] {
+    color-scheme: light;
+    --bg: #f4f6fb;
+    --glow-1: rgba(125, 211, 252, 0.30);
+    --glow-2: rgba(196, 181, 253, 0.30);
+    --glow-mid: rgba(244, 246, 251, 0);
+    --panel: #ffffff;
+    --panel-2: #f1f5fb;
+    --border: #d3dce9;
+    --border-soft: #e2e8f2;
+    --text: #0f1b2f;
+    --text-strong: #0b1528;
+    --text-soft: #1e2c44;
+    --text-body: #33435e;
+    --muted: #53637d;
+    --faint: #687892;
+    --accent: #0369a1;
+    --accent-2: #4f46e5;
+    --selection: rgba(14, 165, 233, 0.25);
+    --scroll-thumb: #c3cede;
+    --scroll-thumb-hover: #9fb0c8;
+    --topbar-bg: rgba(255, 255, 255, 0.84);
+    --panel-bg: rgba(255, 255, 255, 0.86);
+    --control-bg: rgba(255, 255, 255, 0.95);
+    --card-bg: #ffffff;
+    --card-bg-soft: #ffffff;
+    --code-bg: #f1f5fb;
+    --accent-border: rgba(2, 132, 199, 0.55);
+    --accent-soft: rgba(14, 165, 233, 0.12);
+    --accent-ink: #075985;
+    --accent-muted: #0369a1;
+    --primary-bg: linear-gradient(180deg, #38bdf8, #0ea5e9);
+    --primary-border: rgba(2, 132, 199, 0.5);
+    --primary-text: #041321;
+    --pill-bg: rgba(15, 23, 42, 0.06);
+    --pill-bg-soft: rgba(15, 23, 42, 0.045);
+    --pill-border: rgba(100, 116, 139, 0.28);
+    --pill-text: #2b3b55;
+    --up: #059669;
+    --up-text: #047857;
+    --up-bg: rgba(5, 150, 105, 0.12);
+    --legend-line: rgba(2, 132, 199, 0.65);
+    --legend-line-dash: rgba(100, 116, 139, 0.65);
+    --step-num-bg: rgba(14, 165, 233, 0.12);
+    --step-num-text: #0369a1;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 76px; }
+  body {
+    margin: 0;
+    color: var(--text);
+    font: 15px/1.6 var(--font);
+    background:
+      radial-gradient(1100px 720px at 72% 0%, var(--glow-1) 0%, var(--glow-mid) 62%),
+      radial-gradient(900px 640px at 8% 96%, var(--glow-2) 0%, var(--glow-mid) 60%),
+      var(--bg);
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--accent); text-underline-offset: 2px; }
+  a:hover { text-decoration-thickness: 2px; }
+  button { font: inherit; color: inherit; }
+  ::selection { background: var(--selection); }
+  * { scrollbar-width: thin; scrollbar-color: var(--scroll-thumb) transparent; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* ---------- top bar ---------- */
+  .topbar {
+    position: sticky; top: 0; z-index: 50;
+    display: flex; align-items: center; gap: 14px;
+    height: 62px; padding: 0 22px;
+    border-bottom: 1px solid var(--border);
+    background: var(--topbar-bg);
+    backdrop-filter: blur(12px);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--text-strong); flex: 0 0 auto; }
+  .brand-mark {
+    width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center;
+    font-size: 16px; font-weight: 800; color: #041220;
+    background: conic-gradient(from 210deg, #38bdf8, #818cf8, #f472b6, #fbbf24, #38bdf8);
+    box-shadow: 0 0 22px rgba(56, 189, 248, 0.35);
+  }
+  .brand-name { font-size: 14.5px; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; }
+  .brand-sub { font-size: 11px; color: var(--faint); font-weight: 500; white-space: nowrap; }
+  .top-links { display: flex; align-items: center; gap: 4px; margin-left: 16px; }
+  .top-links a {
+    padding: 6px 10px; border-radius: 8px; font-size: 12.5px; font-weight: 600;
+    color: var(--muted); text-decoration: none; white-space: nowrap;
+  }
+  .top-links a:hover { color: var(--text-strong); background: var(--pill-bg-soft); }
+  .top-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    height: 36px; padding: 0 13px; border-radius: 9px;
+    border: 1px solid var(--border); background: var(--control-bg);
+    font-size: 12.5px; font-weight: 600; color: var(--text);
+    text-decoration: none; cursor: pointer; white-space: nowrap;
+    transition: border-color .14s, background .14s, color .14s, filter .14s;
+  }
+  .btn:hover { border-color: var(--accent-border); background: var(--accent-soft); color: var(--accent-ink); }
+  .btn.primary { background: var(--primary-bg); border-color: var(--primary-border); color: var(--primary-text); }
+  .btn.primary:hover { filter: brightness(1.08); color: var(--primary-text); }
+  .icon-btn { width: 36px; padding: 0; }
+  .theme-icon-light { display: none; }
+  :root[data-theme="light"] .theme-icon-dark { display: none; }
+  :root[data-theme="light"] .theme-icon-light { display: inline; }
+
+  /* ---------- layout ---------- */
+  .wrap { max-width: 1060px; margin: 0 auto; padding: 0 22px; }
+  main { padding-bottom: 64px; }
+  section { padding-top: 54px; }
+  .modes-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
+  .mode-card {
+    padding: 16px 17px; border-radius: var(--radius);
+    border: 1px solid var(--border-soft); background: var(--panel-bg);
+    backdrop-filter: blur(8px);
+  }
+  .mode-tag {
+    display: inline-flex; align-items: center; gap: 6px; margin-bottom: 8px;
+    padding: 3px 9px; border-radius: 999px; border: 1px solid var(--accent-border);
+    background: var(--accent-soft); color: var(--accent-ink);
+    font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.09em;
+  }
+  .mode-tag.alt { border-color: var(--pill-border); background: var(--pill-bg-soft); color: var(--text-soft); }
+  .mode-card h3 { margin: 0 0 6px; font-size: 14.5px; color: var(--text-strong); letter-spacing: -0.01em; }
+  .mode-card p { margin: 0; font-size: 12.5px; line-height: 1.62; color: var(--text-body); }
+  .mode-card p + p { margin-top: 6px; }
+  .mode-card .mode-best { color: var(--muted); font-size: 12px; }
+  .mode-card code { white-space: nowrap; }
+  .modes-note {
+    margin: 0 0 18px; padding: 11px 14px; border-radius: 11px;
+    border: 1px solid var(--border-soft); background: var(--card-bg-soft);
+    font-size: 12.5px; line-height: 1.6; color: var(--muted);
+  }
+  .modes-note b { color: var(--text-soft); }
+  @media (max-width: 920px) { .modes-grid { grid-template-columns: 1fr; } }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 4px 11px 4px 8px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--pill-bg-soft);
+    font-size: 11.5px; font-weight: 600; color: var(--muted); letter-spacing: 0.01em;
+  }
+  .eyebrow i { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); display: inline-block; box-shadow: 0 0 10px var(--accent); }
+  h1 {
+    margin: 18px 0 14px; font-size: clamp(34px, 5.4vw, 54px); line-height: 1.05;
+    letter-spacing: -0.03em; font-weight: 760; color: var(--text-strong);
+  }
+  h1 .grad {
+    background: linear-gradient(92deg, #38bdf8 0%, #818cf8 48%, #f472b6 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .lede { margin: 0; max-width: 700px; font-size: clamp(16px, 2vw, 18.5px); line-height: 1.6; color: var(--text-body); }
+  .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
+  .hero-actions .btn { height: 42px; padding: 0 17px; font-size: 13.5px; border-radius: 10px; }
+  .started-line { display: flex; align-items: center; gap: 8px; margin-top: 18px; font-size: 12.5px; color: var(--faint); }
+  .started-line i { width: 7px; height: 7px; border-radius: 50%; background: var(--up); display: inline-block; box-shadow: 0 0 10px var(--up); }
+
+  .stat-strip {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 32px;
+  }
+  .stat-card {
+    padding: 13px 15px 12px; border-radius: 12px;
+    border: 1px solid var(--border-soft); background: var(--panel-bg);
+    backdrop-filter: blur(8px);
+  }
+  .stat-card b { display: block; font-size: 24px; line-height: 1.1; letter-spacing: -0.02em; color: var(--text-strong); font-variant-numeric: tabular-nums; }
+  .stat-card span { display: block; margin-top: 4px; font-size: 11px; color: var(--muted); line-height: 1.4; }
+
+  .section-head { margin-bottom: 20px; }
+  .section-kicker { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; color: var(--accent); }
+  .section-head h2 { margin: 6px 0 8px; font-size: clamp(24px, 3.2vw, 31px); line-height: 1.15; letter-spacing: -0.02em; color: var(--text-strong); }
+  .section-head p { margin: 0; max-width: 720px; color: var(--muted); font-size: 14.5px; }
+
+  .card {
+    padding: 18px 19px; border-radius: var(--radius);
+    border: 1px solid var(--border-soft); background: var(--card-bg);
+    backdrop-filter: blur(8px);
+  }
+  .card h3 { margin: 0 0 8px; font-size: 15.5px; line-height: 1.3; letter-spacing: -0.01em; color: var(--text-strong); }
+  .card p { margin: 0; font-size: 13px; line-height: 1.65; color: var(--text-body); }
+  .card p + p { margin-top: 8px; }
+  .card .ui-key, code.k {
+    display: inline-block; padding: 1px 6px; border-radius: 5px;
+    border: 1px solid var(--border); background: var(--code-bg);
+    font: 600 11px/1.5 var(--mono); color: var(--text-soft); white-space: nowrap;
+  }
+  .card code, p code, li code, td code {
+    padding: 1px 5px; border-radius: 5px; background: var(--pill-bg-soft);
+    border: 1px solid var(--border-soft);
+    font: 500 12px/1.5 var(--mono); color: var(--text-soft); overflow-wrap: anywhere;
+  }
+  .card code.k, p code.k { background: var(--code-bg); }
+
+  /* ---------- overview + anatomy ---------- */
+  .overview-grid { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 16px; align-items: stretch; }
+  .prose-card p { font-size: 14px; line-height: 1.7; }
+  .prose-card p + p { margin-top: 11px; }
+  .anatomy { display: flex; flex-direction: column; gap: 11px; }
+  .anatomy h3 { margin-bottom: 2px; }
+  .anatomy-item { display: flex; align-items: center; gap: 11px; font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+  .anatomy-item b { color: var(--text-soft); font-weight: 600; }
+  .anatomy-ico { flex: 0 0 74px; height: 30px; border-radius: 9px; border: 1px solid var(--border-soft); background: var(--card-bg-soft); display: grid; place-items: center; }
+  .a-dot { width: 11px; height: 11px; border-radius: 50%; background: #60a5fa; box-shadow: 0 0 8px rgba(96, 165, 250, 0.6); }
+  .a-dot.alt { background: #f472b6; box-shadow: 0 0 8px rgba(244, 114, 182, 0.6); }
+  .a-pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 999px; border: 1px solid rgba(96, 165, 250, 0.65); background: var(--pill-bg); font-size: 9.5px; font-weight: 700; color: var(--text-soft); white-space: nowrap; }
+  .a-pill i { width: 6px; height: 6px; border-radius: 50%; background: #60a5fa; display: inline-block; }
+  .a-pill.alt { border-color: rgba(244, 114, 182, 0.65); }
+  .a-pill.alt i { background: #f472b6; }
+  .a-line { width: 46px; height: 0; border-top: 2px solid var(--legend-line); }
+  .a-line.dashed { border-top: 2px dashed var(--legend-line-dash); }
+
+  /* ---------- pipeline ---------- */
+  .pipeline { display: flex; flex-direction: column; gap: 12px; counter-reset: step; }
+  .step {
+    display: grid; grid-template-columns: 46px 1fr; gap: 15px;
+    padding: 16px 18px; border-radius: var(--radius);
+    border: 1px solid var(--border-soft); background: var(--card-bg);
+    backdrop-filter: blur(8px);
+  }
+  .step-num {
+    width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center;
+    background: var(--step-num-bg); border: 1px solid var(--border-soft);
+    font: 700 13px/1 var(--mono); color: var(--step-num-text);
+  }
+  .step-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; margin-bottom: 5px; }
+  .step-head h3 { margin: 0; font-size: 15.5px; letter-spacing: -0.01em; color: var(--text-strong); }
+  .step-file { font: 600 11px/1.5 var(--mono); color: var(--accent-muted); background: var(--accent-soft); border: 1px solid var(--border-soft); padding: 1px 7px; border-radius: 6px; }
+  .step p { margin: 0; font-size: 13px; line-height: 1.65; color: var(--text-body); }
+  .step p + p { margin-top: 6px; }
+  .step ul { margin: 6px 0 0; padding-left: 18px; font-size: 12.5px; line-height: 1.65; color: var(--muted); }
+  .step li + li { margin-top: 2px; }
+  .step code { padding: 1px 5px; border-radius: 5px; background: var(--pill-bg-soft); border: 1px solid var(--border-soft); font: 500 12px/1.5 var(--mono); color: var(--text-soft); }
+  .formula-row { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 9px; }
+  .formula-chip {
+    display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px;
+    border: 1px solid var(--pill-border); background: var(--pill-bg-soft);
+    font-size: 11.5px; color: var(--text-soft); white-space: nowrap;
+  }
+  .formula-chip b { color: var(--text-strong); font-weight: 700; }
+
+  /* ---------- using the atlas ---------- */
+  .feature-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .feature { position: relative; }
+  .feature .f-ico {
+    width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center;
+    background: var(--accent-soft); border: 1px solid var(--border-soft); color: var(--accent-muted);
+    margin-bottom: 10px;
+  }
+  .feature ol, .feature ul { margin: 8px 0 0; padding-left: 18px; font-size: 12.5px; line-height: 1.7; color: var(--muted); }
+  .feature li + li { margin-top: 2px; }
+  .walkthrough {
+    margin-top: 14px; padding: 17px 19px; border-radius: var(--radius);
+    border: 1px solid var(--border-soft); background: var(--panel-bg);
+  }
+  .walkthrough h3 { margin: 0 0 10px; font-size: 14px; color: var(--text-strong); }
+  .walkthrough-steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin: 0; padding: 0; list-style: none; }
+  .walkthrough-steps li { font-size: 12px; line-height: 1.55; color: var(--muted); padding-top: 10px; border-top: 2px solid var(--border); position: relative; }
+  .walkthrough-steps li b { display: block; margin-bottom: 2px; color: var(--text-soft); font-size: 12px; }
+  .walkthrough-steps li::before {
+    content: attr(data-n); position: absolute; top: -11px; left: 0;
+    width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center;
+    background: var(--accent-soft); border: 1px solid var(--accent-border);
+    font: 700 10px/1 var(--mono); color: var(--accent-ink);
+  }
+
+  /* ---------- run yourself ---------- */
+  .run-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
+  .code-card { border-radius: var(--radius); border: 1px solid var(--border-soft); background: var(--card-bg); overflow: hidden; }
+  .code-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 9px 14px; border-bottom: 1px solid var(--border-soft);
+    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.09em; color: var(--faint);
+    background: var(--card-bg-soft);
+  }
+  .code-head span:last-child { text-transform: none; letter-spacing: 0; font-weight: 500; font-size: 11px; color: var(--faint); }
+  pre {
+    margin: 0; padding: 13px 15px; overflow-x: auto;
+    background: var(--code-bg);
+    font: 500 12px/1.75 var(--mono); color: var(--text-soft);
+    tab-size: 2;
+  }
+  pre .c { color: var(--faint); }
+  pre .p { color: var(--accent); user-select: none; }
+  pre .k { color: var(--accent-2); }
+  .cli-table-wrap { overflow-x: auto; border-radius: var(--radius); border: 1px solid var(--border-soft); background: var(--card-bg); }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th { text-align: left; padding: 10px 13px; background: var(--card-bg-soft); border-bottom: 1px solid var(--border-soft); font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.09em; color: var(--faint); white-space: nowrap; }
+  td { padding: 9px 13px; border-bottom: 1px solid var(--border-soft); vertical-align: top; color: var(--text-body); line-height: 1.55; }
+  tr:last-child td { border-bottom: none; }
+  td:first-child { white-space: nowrap; }
+  td code { white-space: nowrap; }
+  .run-note { margin: 12px 0 0; font-size: 12.5px; line-height: 1.65; color: var(--muted); }
+
+  /* ---------- files ---------- */
+  .file-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .file-item {
+    display: flex; gap: 12px; align-items: flex-start;
+    padding: 12px 14px; border-radius: 12px;
+    border: 1px solid var(--border-soft); background: var(--card-bg-soft);
+  }
+  .file-item code { flex: 0 0 auto; padding: 2px 7px; border-radius: 6px; background: var(--code-bg); border: 1px solid var(--border-soft); font: 600 11.5px/1.5 var(--mono); color: var(--accent-muted); white-space: nowrap; }
+  .file-item span { font-size: 12.5px; line-height: 1.55; color: var(--muted); }
+
+  /* ---------- notes ---------- */
+  .notes-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .note-card { padding: 15px 17px; border-radius: 12px; border: 1px solid var(--border-soft); background: var(--card-bg-soft); }
+  .note-card b { display: block; margin-bottom: 4px; font-size: 13px; color: var(--text-strong); }
+  .note-card span { display: block; font-size: 12.5px; line-height: 1.62; color: var(--muted); }
+
+  footer {
+    margin-top: 58px; padding: 26px 0 34px; border-top: 1px solid var(--border);
+    color: var(--faint); font-size: 12.5px;
+  }
+  .foot-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+  .foot-links { display: flex; flex-wrap: wrap; gap: 16px; }
+  .foot-links a { color: var(--muted); text-decoration: none; }
+  .foot-links a:hover { color: var(--accent); }
+
+  /* ---------- responsive ---------- */
+  @media (max-width: 920px) {
+    .top-links { display: none; }
+    .overview-grid, .run-grid { grid-template-columns: 1fr; }
+    .walkthrough-steps { grid-template-columns: repeat(3, 1fr); row-gap: 16px; }
+  }
+  @media (max-width: 720px) {
+    .brand-sub { display: none; }
+    .stat-strip { grid-template-columns: repeat(2, 1fr); }
+    .feature-grid, .file-grid, .notes-grid { grid-template-columns: 1fr; }
+    .walkthrough-steps { grid-template-columns: repeat(2, 1fr); }
+    .wrap { padding: 0 16px; }
+    section { padding-top: 42px; }
+    .topbar { padding: 0 14px; }
+    .btn .btn-extra { display: none; }
+  }
+  @media (max-width: 480px) {
+    .brand-name { display: none; }
+    .walkthrough-steps { grid-template-columns: 1fr; }
+    .step { grid-template-columns: 36px 1fr; gap: 11px; padding: 14px; }
+    .step-num { width: 34px; height: 34px; border-radius: 9px; font-size: 12px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    * { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <a class="brand" href="index.html" aria-label="AI Research Atlas home">
+    <span class="brand-mark" aria-hidden="true">◈</span>
+    <span>
+      <span class="brand-name">AI Research Atlas</span><br>
+      <span class="brand-sub">About this project</span>
+    </span>
+  </a>
+  <nav class="top-links" aria-label="Page sections">
+    <a href="#overview">Overview</a>
+    <a href="#how-it-works">How it works</a>
+    <a href="#using">Using the Atlas</a>
+    <a href="#run-it">Run it yourself</a>
+    <a href="#files">Project files</a>
+  </nav>
+  <div class="top-actions">
+    <a class="btn primary" href="index.html">Open the Atlas <span aria-hidden="true">→</span></a>
+    <button id="theme-toggle" class="btn icon-btn" type="button" aria-label="Switch color theme" title="Switch color theme">
+      <svg class="theme-icon-dark" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"></circle><path d="M12 2.5v2.3M12 19.2v2.3M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.3M19.2 12h2.3M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"></path></svg>
+      <svg class="theme-icon-light" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.2 8.2 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"></path></svg>
+    </button>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+
+    <!-- ================= HERO ================= -->
+    <section id="overview" style="padding-top: 46px;">
+      <span class="eyebrow"><i></i>About this project</span>
+      <h1>A living map of <span class="grad">AI research</span>, refreshed every morning.</h1>
+      <p class="lede">AI Research Atlas turns the newest arXiv papers in AI and machine learning into an interactive network. Each day it fetches recent papers across six categories, tags them by topic, and arranges them as a map you can explore, filter, search, compare over time, and download as PDFs.</p>
+      <div class="hero-actions">
+        <a class="btn primary" href="index.html">Open the Atlas <span aria-hidden="true">→</span></a>
+        <a class="btn" href="#using">How to use it</a>
+        <a class="btn" href="#how-it-works">How it works</a>
+      </div>
+      <p class="started-line"><i aria-hidden="true"></i>Atlas started December 19, 2026 · refreshed daily at 06:00 New York time</p>
+
+      <div class="stat-strip">
+        <div class="stat-card"><b>6</b><span>arXiv categories tracked every day</span></div>
+        <div class="stat-card"><b>25</b><span>editable topics in <code>topics.json</code></span></div>
+        <div class="stat-card"><b>332</b><span>papers in the latest snapshot (Dec 19, 2026)</span></div>
+        <div class="stat-card"><b>1 / day</b><span>new snapshot, day page and archive entry</span></div>
+      </div>
+    </section>
+
+    <!-- ================= WHAT IT IS ================= -->
+    <section id="what" aria-labelledby="what-title">
+      <div class="section-head">
+        <div class="section-kicker">The idea</div>
+        <h2 id="what-title">Recent papers as a network you can read at a glance</h2>
+        <p>Instead of scrolling an endless list, papers and topics are laid out as a graph. Proximity and links show which topics are active and which papers belong together.</p>
+      </div>
+      <div class="overview-grid">
+        <div class="card prose-card">
+          <h3>What you are looking at</h3>
+          <p>Every <b>paper</b> is a small dot colored by its primary topic. Every <b>topic</b> that appears in the snapshot is a larger pill whose size grows with the number of papers carrying that topic.</p>
+          <p>A solid link joins each paper to each of its topics (up to two: primary and secondary). A dashed link joins two topics that are often assigned to the same paper, revealing where research areas overlap.</p>
+          <p>Each day gets its own snapshot and its own page. The archive keeps every day side by side, so you can compare topic counts between snapshots and see what is rising.</p>
+          <p><b>Built around these interests:</b> <b>Mechanistic Interpretability</b> (circuits, SAEs, probing, steering, feature attribution and explainability) and <b>Recursive Self-Improvement</b> (self-evolving agents, self-improvement loops, self-training and self-play) are first-class topics with their own pills, filters, related papers and momentum tracking. Safety, alignment, fairness and robustness live under <b>Safety &amp; Alignment</b>.</p>
+        </div>
+        <div class="card anatomy" aria-label="Network legend">
+          <h3>Network anatomy</h3>
+          <div class="anatomy-item"><span class="anatomy-ico"><i class="a-dot"></i></span><span><b>Paper</b> — dot colored by its primary topic; click for abstract, authors, DOI and PDF links.</span></div>
+          <div class="anatomy-item"><span class="anatomy-ico"><span class="a-pill"><i></i>LLMs</span></span><span><b>Topic pill</b> — sized by paper count; click to browse its papers and momentum.</span></div>
+          <div class="anatomy-item"><span class="anatomy-ico"><i class="a-line"></i></span><span><b>Paper–topic link</b> — solid line; a paper carries at most two topics.</span></div>
+          <div class="anatomy-item"><span class="anatomy-ico"><i class="a-line dashed"></i></span><span><b>Topic co-occurrence</b> — dashed curve between topics that appear together on 3 or more papers.</span></div>
+          <div class="anatomy-item"><span class="anatomy-ico"><span class="a-pill alt"><i></i>Other</span></span><span><b>Other</b> — fallback topic for papers whose keyword score stays below the tagging threshold.</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= HOW IT WORKS ================= -->
+    <section id="how-it-works" aria-labelledby="how-title">
+      <div class="section-head">
+        <div class="section-kicker">Under the hood</div>
+        <h2 id="how-title">How it works: from arXiv to your screen</h2>
+        <p>The whole pipeline is plain Python using only the standard library, so there is nothing to install. A daily refresh runs the first two steps automatically; the local server adds PDF saving and download statistics.</p>
+      </div>
+
+      <div class="pipeline">
+        <div class="step">
+          <div class="step-num" aria-hidden="true">01</div>
+          <div>
+            <div class="step-head"><h3>Fetch recent papers from arXiv</h3><span class="step-file">fetch_arxiv.py</span><span class="step-file">config.json</span></div>
+            <p>Queries the public arXiv API once per category, newest first, and keeps up to each category's limit. Papers that appear in several categories are merged into one record. Limits live in <code>config.json</code>:</p>
+            <div class="formula-row">
+              <span class="formula-chip"><b>cs.AI</b> 80</span>
+              <span class="formula-chip"><b>cs.LG</b> 90</span>
+              <span class="formula-chip"><b>cs.CL</b> 70</span>
+              <span class="formula-chip"><b>cs.CV</b> 80</span>
+              <span class="formula-chip"><b>stat.ML</b> 50</span>
+              <span class="formula-chip"><b>cs.PHYS</b> 50</span>
+            </div>
+            <p style="margin-top:9px"><code>cs.PHYS</code> bundles <code>physics.data-an</code>, <code>physics.comp-ph</code>, <code>physics.gen-ph</code> and <code>physics.soc-ph</code>. Each record keeps title, abstract, authors, categories, publication date, journal reference and DOI (arXiv's registered DOI <code>10.48550/arXiv.&lt;id&gt;</code>, or the journal DOI when arXiv provides one). Raw output lands in <code>data/raw/papers-&lt;date&gt;.json</code> and <code>data/raw/latest.json</code>.</p>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step-num" aria-hidden="true">02</div>
+          <div>
+            <div class="step-head"><h3>Tag every paper with topics</h3><span class="step-file">build_graph.py</span><span class="step-file">topics.json</span></div>
+            <p>Papers are classified by keyword matching against the 25 topics in <code>topics.json</code>. Matching is whole-word and case-insensitive, and hyphens are treated like spaces (<code>vision-language</code> matches <code>vision language</code>). Topic colors, weights and thresholds live in the same file.</p>
+            <div class="formula-row">
+              <span class="formula-chip">title keyword hit <b>× 4</b></span>
+              <span class="formula-chip">abstract keyword hit <b>× 1</b></span>
+              <span class="formula-chip">tag if score <b>≥ 3</b></span>
+              <span class="formula-chip">max <b>2</b> topics, best first</span>
+              <span class="formula-chip">no qualifier → <b>Other</b></span>
+            </div>
+            <p style="margin-top:9px">The highest-scoring topic becomes the paper's primary topic and decides its color; the second becomes a secondary topic. Titles carry most weight, so a topic keyword in the title is usually enough while abstract mentions need repetition.</p>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step-num" aria-hidden="true">03</div>
+          <div>
+            <div class="step-head"><h3>Build the graph</h3><span class="step-file">build_graph.py</span></div>
+            <p>Nodes are papers and the topics that actually occur in the snapshot. Links are created in two passes: one solid <code>paper–topic</code> link per assigned topic, then dashed <code>topic–topic</code> links for pairs that co-occur on at least 3 papers. The snapshot also stores counts per topic and per category so later days can compare against it.</p>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step-num" aria-hidden="true">04</div>
+          <div>
+            <div class="step-head"><h3>Publish the site, day pages and manifest</h3><span class="step-file">template.html</span><span class="step-file">site/</span></div>
+            <p>The latest snapshot becomes <code>site/index.html</code>. Every snapshot also gets a standalone page at <code>site/days/&lt;date&gt;.html</code> plus its JSON at <code>site/data/days/&lt;date&gt;.json</code>. <code>site/data/manifest.json</code> lists every available day with paper, topic and link counts, topic totals and category totals.</p>
+            <p>All data is inlined into each page, so opening a page directly from disk still works. The Snapshot dropdown in the app is built from that manifest, and selecting a snapshot opens its day page or loads it in place when the site is served over HTTP.</p>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step-num" aria-hidden="true">05</div>
+          <div>
+            <div class="step-head"><h3>Refresh automatically every morning</h3><span class="step-file">refresh.sh</span><span class="step-file">logs/refresh.log</span></div>
+            <p><code>refresh.sh</code> runs <code>fetch_arxiv.py</code> and then <code>build_graph.py</code>, and then calls <code>publish.sh</code> to push the rebuilt <code>site/</code> to the <code>gh-pages</code> branch of <code>marlonbarrios/AI_Research_Atlas-Daily</code>, served at <code>https://marlonbarrios.github.io/AI_Research_Atlas-Daily/</code>. It is scheduled through an OpenCode automation every day at <strong>06:00 America/New_York</strong> and logs each run to <code>logs/refresh.log</code>. Older day snapshots are never deleted. If fetching fails, the previous site stays intact; if publishing fails, the local site is still rebuilt.</p>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step-num" aria-hidden="true">06</div>
+          <div>
+            <div class="step-head"><h3>Serve locally and save PDFs</h3><span class="step-file">serve.py</span><span class="step-file">download_pdfs.py</span></div>
+            <p><code>./serve.sh</code> starts a small local server on <code>http://localhost:8000</code>. It serves the generated site and adds a JSON API for PDF downloads: the page asks it to download PDFs for the visible papers or a single paper, polling progress as files are saved into <code>downloads/&lt;arxiv_id&gt;.pdf</code>. Existing files are skipped, and <code>downloads/ledger.json</code> records metadata plus every saved file.</p>
+            <p>From the saved PDFs the server computes total files and size, the <strong>most downloaded category</strong> and the <strong>most downloaded topic</strong> — shown in the sidebar and in the Trends panel. Without the server (online or local files), the exact same interactive site works and PDF links simply open arXiv.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= USING ================= -->
+    <section id="using" aria-labelledby="using-title">
+      <div class="section-head">
+        <div class="section-kicker">User guide</div>
+        <h2 id="using-title">How to use the Atlas</h2>
+        <p>The Atlas is designed to be used <b>online (served)</b>, <b>locally with the built-in server</b>, or <b>directly from local files</b>. The interactive network is the same in every mode; only PDF saving needs the local server.</p>
+      </div>
+
+      <div class="modes-grid" aria-label="Ways to use the Atlas">
+        <div class="mode-card">
+          <span class="mode-tag">Online · served</span>
+          <h3>Open the hosted site</h3>
+          <p>Open the Atlas URL in any browser. The network, filters, search, trends, Snapshot dropdown, day pages, themes and this About page all work from the static site.</p>
+          <p class="mode-best"><b>PDF buttons</b> open arXiv in a new tab. Saving into <code>downloads/</code> needs the local server below.</p>
+        </div>
+        <div class="mode-card">
+          <span class="mode-tag">Local · served</span>
+          <h3>Run <code>./serve.sh</code></h3>
+          <p>Start the bundled local server and open <code>http://localhost:8000</code>. Everything works as online, plus the server can save PDFs into <code>downloads/</code> and compute the most downloaded category and topic.</p>
+          <p class="mode-best"><b>Best for:</b> everyday use, PDF saving, and download statistics. Works offline for the site itself.</p>
+        </div>
+        <div class="mode-card">
+          <span class="mode-tag alt">Local · files</span>
+          <h3>Open <code>site/index.html</code></h3>
+          <p>Double-click the generated page (or any page in <code>site/days/</code>) with no server. Snapshot data is inlined, so the map, filters, details, trends and themes work straight from disk.</p>
+          <p class="mode-best"><b>Snapshot dropdown:</b> choosing another day opens that day's standalone page. <b>PDF buttons</b> open arXiv.</p>
+        </div>
+      </div>
+      <p class="modes-note"><b>The one difference:</b> saving PDFs into a folder on your computer is only available in <b>local · served</b> mode (<code>./serve.sh</code>). On the online site and when opening files directly, the network is fully interactive and PDF/arXiv buttons open the paper on arXiv instead.</p>
+
+      <div class="feature-grid">
+        <div class="card feature">
+          <div class="f-ico" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><line x1="16.5" y1="16.5" x2="21" y2="21"></line></svg></div>
+          <h3>Search and move around</h3>
+          <p>Type in the search bar (or press <span class="ui-key">/</span>) to filter papers by title, abstract, author, topic or arXiv ID. Drag the background to pan, scroll to zoom, and drag any node to rearrange the network.</p>
+          <ul>
+            <li>Hover a node to spotlight it and its direct neighbors; everything else dims.</li>
+            <li>The status pill in the corner shows how many papers, topics and links are visible.</li>
+          </ul>
+        </div>
+
+        <div class="card feature">
+          <div class="f-ico" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg></div>
+          <h3>Open a paper</h3>
+          <p>Click any paper dot to open the details panel on the right. It shows the title, topics, publication date, authors, abstract, arXiv categories and notes, with action buttons:</p>
+          <ul>
+            <li><b>arXiv ↗</b>, <b>PDF ↗</b> and <b>DOI ↗</b> links (arXiv DOI or journal DOI when available).</li>
+            <li><b>Download PDF</b> to save the paper into <code>downloads/</code> (or open it on arXiv when the server is not running).</li>
+            <li><b>Related papers</b> ranked by shared topics — papers sharing a primary topic score higher.</li>
+          </ul>
+        </div>
+
+        <div class="card feature">
+          <div class="f-ico" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h10M4 18h7"></path></svg></div>
+          <h3>Browse a topic</h3>
+          <p>Click a topic pill to open its panel: number of visible papers, its momentum versus the previous snapshot, a “Filter to only this topic” button, related topics ranked by co-occurrence, and the paper list with primary-tagged papers first.</p>
+          <p>Click a topic pill inside a paper's details to jump straight to that topic.</p>
+        </div>
+
+        <div class="card feature">
+          <div class="f-ico" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="4 5 20 5 14 12.5 14 19 10 17 10 12.5 4 5"></polygon></svg></div>
+          <h3>Filter with topics and categories</h3>
+          <p>The sidebar lists topics (with counts and “all” / “none” shortcuts) and the six arXiv categories as toggles. Filters combine: a paper must have at least one active topic and one active category, plus match the search text if any.</p>
+          <ul>
+            <li>Faded topic rows are switched off; click to toggle them back.</li>
+            <li><b>Reset filters</b> restores everything and re-fits the graph to the view.</li>
+            <li>If nothing matches, an empty state offers a reset button.</li>
+          </ul>
+        </div>
+
+        <div class="card feature">
+          <div class="f-ico" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"></rect><path d="M3.5 10h17M8 3v4M16 3v4"></path></svg></div>
+          <h3>Snapshots and day pages</h3>
+          <p>The <b>Snapshot</b> dropdown in the top bar lists every day that has been generated. Pick a day to load that snapshot; when the page is opened straight from disk, choosing a day opens its standalone page <code>site/days/&lt;date&gt;.html</code> instead.</p>
+          <p>The first snapshot is <b>December 19, 2026</b>. As daily refreshes run, each new day appears in the dropdown and its page is generated automatically.</p>
+        </div>
+
+        <div class="card feature">
+          <div class="f-ico" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 17 9 11 13 15 21 7"></polyline><polyline points="15 7 21 7 21 13"></polyline></svg></div>
+          <h3>Trends &amp; relevance</h3>
+          <p>The <b>Trends</b> button opens the archive panel on the right:</p>
+          <ul>
+            <li><b>Topic momentum</b> — topics ranked by change against the previous snapshot, with a sparkline across the archive (shown once several days exist).</li>
+            <li><b>Publication dates</b> — bar chart of the paper dates inside the current snapshot, newest date highlighted.</li>
+            <li><b>Strongest topic pairs</b> — topics most often found on the same paper; click a pair to show only papers tagged with both. <b>Reset filters</b> clears it.</li>
+            <li><b>Download activity</b> — saved PDFs and the most downloaded category and topic, with category bars that filter the graph when clicked.</li>
+          </ul>
+        </div>
+
+        <div class="card feature">
+          <div class="f-ico" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"></circle><path d="M2.5 12c2.4-4.2 5.6-6.3 9.5-6.3s7.1 2.1 9.5 6.3c-2.4 4.2-5.6 6.3-9.5 6.3S4.9 16.2 2.5 12z"></path></svg></div>
+          <h3>Trend lens</h3>
+          <p>Inside the Trends panel, switch on the <b>Trend lens</b> to read the current snapshot with time in mind: papers older than the newest publication day fade back, papers from the newest day keep a bright ring, and topics rising since the previous snapshot get a green <b>▲ +n</b> badge. The legend updates to show the lens markers.</p>
+        </div>
+
+        <div class="card feature">
+          <div class="f-ico" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5v11.5M7.5 10.5 12 15l4.5-4.5"></path><path d="M4.5 17.5v1.7A1.8 1.8 0 0 0 6.3 21h11.4a1.8 1.8 0 0 0 1.8-1.8v-1.7"></path></svg></div>
+          <h3>PDF downloads &amp; most-downloaded stats</h3>
+          <p>Start the local server with <code>./serve.sh</code> and open <code>http://localhost:8000</code>. The sidebar's <b>PDF downloads</b> panel shows a <b>Download PDFs for shown papers</b> button with progress bar while the current filtered set is saved, and totals below: saved PDFs and their size, most downloaded category, and most downloaded topic.</p>
+          <p>Without the server the page still works: the Download PDF button simply opens the arXiv PDF in a new tab and the app explains that saving into <code>downloads/</code> needs <code>./serve.sh</code>.</p>
+        </div>
+
+        <div class="card feature">
+          <div class="f-ico" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.2 8.2 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"></path></svg></div>
+          <h3>Light and dark themes</h3>
+          <p>Use the <b>Light / Dark</b> button in the top bar to switch themes. Topic colors are adjusted automatically so dots, topic pills, links and text keep their contrast on both backgrounds. Your choice is saved in the browser and restored next time.</p>
+        </div>
+
+        <div class="card feature">
+          <div class="f-ico" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-3.4 7-9.5V5.8L12 3 5 5.8v5.7C5 17.6 12 21 12 21z"></path></svg></div>
+          <h3>The network breathes slowly</h3>
+          <p>After the force layout settles, papers and topic pills keep drifting by a couple of pixels on long, unrelated cycles. The motion is deliberately very slow and calm: it keeps the map alive without moving nodes under your cursor. Dragging a node pauses it, and it resumes when the layout settles again.</p>
+        </div>
+      </div>
+
+      <div class="walkthrough" aria-label="Suggested first visit">
+        <h3>A good first visit</h3>
+        <ol class="walkthrough-steps">
+          <li data-n="1"><b>Open the Atlas</b> and let the network settle; the latest snapshot loads automatically.</li>
+          <li data-n="2"><b>Click a topic pill</b> such as LLMs &amp; Foundation Models to see its papers and related topics.</li>
+          <li data-n="3"><b>Click a paper dot</b> to read its abstract, follow the DOI or arXiv link, and check related papers.</li>
+          <li data-n="4"><b>Open Trends</b> to see topic momentum, strongest topic pairs and the distribution of publication dates.</li>
+          <li data-n="5"><b>Try the filters</b>: narrow by category or search, then reset. With <code>./serve.sh</code>, save the shown papers as PDFs.</li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- ================= RUN IT ================= -->
+    <section id="run-it" aria-labelledby="run-title">
+      <div class="section-head">
+        <div class="section-kicker">Commands</div>
+        <h2 id="run-title">Run it yourself</h2>
+        <p>Everything runs locally with Python's standard library. The commands below are run from the project folder, <code>AI Research Atlas</code>. To use the site without any server, just open <code>site/index.html</code> in a browser; to use it online, open the hosted URL or point any static web server at <code>site/</code>.</p>
+      </div>
+
+      <div class="run-grid">
+        <div class="code-card">
+          <div class="code-head"><span>Everyday commands</span><span>shell</span></div>
+<pre><span class="c"># Serve locally with PDF saving + stats at http://localhost:8000</span>
+<span class="p">$</span> ./serve.sh
+
+<span class="c"># Fetch new papers, rebuild the site and publish online (when configured)</span>
+<span class="p">$</span> ./refresh.sh
+
+<span class="c"># Rebuild from the latest raw snapshot (e.g. after editing topics)</span>
+<span class="p">$</span> /opt/miniconda3/bin/python3 build_graph.py
+
+<span class="c"># Or simply open site/index.html directly — no server required</span>
+
+<span class="c"># Use another port</span>
+<span class="p">$</span> PORT=8080 ./serve.sh</pre>
+        </div>
+
+        <div class="code-card">
+          <div class="code-head"><span>Download PDFs from the terminal</span><span>download_pdfs.py</span></div>
+<pre><span class="c"># Download totals, most downloaded category and topic</span>
+<span class="p">$</span> python3 download_pdfs.py --stats
+
+<span class="c"># One paper (repeat --id to pick several)</span>
+<span class="p">$</span> python3 download_pdfs.py --id 2612.29329
+
+<span class="c"># Everything tagged with a topic in a given day snapshot</span>
+<span class="p">$</span> python3 download_pdfs.py --day 2026-12-19 \
+    --topic "LLMs &amp; Foundation Models" --limit 10
+
+<span class="c"># By category, or every paper (with an optional limit)</span>
+<span class="p">$</span> python3 download_pdfs.py --group cs.LG --limit 5
+<span class="p">$</span> python3 download_pdfs.py --all --limit 20</pre>
+        </div>
+      </div>
+
+      <div class="run-note">
+        <strong>PDF options:</strong> <code>--id</code> (repeatable), <code>--day</code>, <code>--topic</code>, <code>--group</code> (for example <code>cs.AI</code>, <code>cs.LG</code>, <code>cs.PHYS</code>), <code>--search</code>, <code>--all</code>, <code>--limit</code>, plus <code>--workers</code>, <code>--delay</code>, <code>--out</code> and <code>--stats</code>. Files are saved as <code>downloads/&lt;arxiv_id&gt;.pdf</code>; already saved files are skipped and counted.
+      </div>
+
+      <div class="run-note">
+        <strong>Customizing:</strong> edit <code>topics.json</code> to change topic names, colors or keywords (the file also sets <code>title_weight</code>, <code>abstract_weight</code>, <code>min_score</code> and <code>max_tags_per_paper</code>), then run <code>build_graph.py</code> to retag the latest snapshot instantly. Edit <code>config.json</code> to change category queries, limits, API page size, delay or retries.
+      </div>
+    </section>
+
+    <!-- ================= FILES ================= -->
+    <section id="files" aria-labelledby="files-title">
+      <div class="section-head">
+        <div class="section-kicker">Reference</div>
+        <h2 id="files-title">Project files</h2>
+      </div>
+      <div class="file-grid">
+        <div class="file-item"><code>config.json</code><span>Categories, queries, per-category limits and arXiv API request settings.</span></div>
+        <div class="file-item"><code>topics.json</code><span>Topic names, colors and keyword lists; tagging weights and thresholds.</span></div>
+        <div class="file-item"><code>fetch_arxiv.py</code><span>Fetches recent papers and writes <code>data/raw/papers-&lt;date&gt;.json</code> and <code>latest.json</code>.</span></div>
+        <div class="file-item"><code>build_graph.py</code><span>Tags papers, builds graph snapshots, manifest, day pages and the latest index page.</span></div>
+        <div class="file-item"><code>template.html</code><span>App shell with styles and JavaScript (force-graph network, filters, trends, downloads, themes).</span></div>
+        <div class="file-item"><code>about.html</code><span>This page; copied to <code>site/about.html</code> on every build.</span></div>
+        <div class="file-item"><code>serve.py</code> · <code>serve.sh</code><span>Local web server with static site plus the <code>/api/*</code> download endpoints.</span></div>
+        <div class="file-item"><code>download_pdfs.py</code><span>PDF downloader, ledger and statistics; also usable from the command line.</span></div>
+        <div class="file-item"><code>refresh.sh</code><span>Daily wrapper: fetch + rebuild, logging to <code>logs/refresh.log</code>.</span></div>
+        <div class="file-item"><code>site/</code><span>Generated output: <code>index.html</code>, <code>about.html</code>, <code>days/&lt;date&gt;.html</code>, <code>data/manifest.json</code>, <code>data/days/*.json</code>, <code>data/latest.json</code>, bundled <code>lib/force-graph.min.js</code>.</span></div>
+        <div class="file-item"><code>data/raw/</code><span>Saved raw arXiv snapshots from each fetch.</span></div>
+        <div class="file-item"><code>downloads/</code><span>Saved PDFs and <code>ledger.json</code> (created when the first PDF is downloaded).</span></div>
+      </div>
+    </section>
+
+    <!-- ================= NOTES ================= -->
+    <section id="notes" aria-labelledby="notes-title">
+      <div class="section-head">
+        <div class="section-kicker">Fine print</div>
+        <h2 id="notes-title">Good to know</h2>
+      </div>
+      <div class="notes-grid">
+        <div class="note-card"><b>Built around your interests</b><span>Mechanistic interpretability and recursive self-improvement are first-class topics, with dedicated keywords in <code>topics.json</code>. Add terms there and rebuild to sharpen them further.</span></div>
+        <div class="note-card"><b>Tagging is keyword-based</b><span>Topics reflect the keywords in <code>topics.json</code> rather than a language model. Some papers end up under “Other”; add keywords or synonym phrases to <code>topics.json</code> and rebuild to improve coverage.</span></div>
+        <div class="note-card"><b>Daily snapshots are kept forever</b><span>Each refresh adds a new day under <code>site/data/days/</code> and <code>site/days/</code>. Trend deltas, sparklines and rising-topic badges become richer as more days accumulate.</span></div>
+        <div class="note-card"><b>Snapshot counts vary</b><span>arXiv publishing rates differ by weekday and category; a snapshot holds up to the category limits, minus duplicates merged across categories.</span></div>
+        <div class="note-card"><b>What “most downloaded” means</b><span>Each PDF in <code>downloads/</code> counts once for every category and topic of its paper. The most downloaded category and topic are the ones with the highest counts; a paper with two topics counts toward both.</span></div>
+        <div class="note-card"><b>Dates and timezone</b><span>The Atlas started on December 19, 2026. Snapshots are dated by local day, and the daily refresh runs at 06:00 America/New_York. Publication dates come from arXiv and usually trail the snapshot by a day or two.</span></div>
+        <div class="note-card"><b>Private and offline-friendly</b><span>There are no accounts, trackers or external scripts. The graph library is bundled locally; the only network calls are to arXiv (for fetching and for PDFs/links).</span></div>
+      </div>
+    </section>
+
+    <footer>
+      <div class="foot-row">
+        <div>AI Research Atlas · started December 19, 2026 · local-first arXiv research map</div>
+        <div class="foot-links">
+          <a href="index.html">Open the Atlas</a>
+          <a href="#overview">Back to top</a>
+          <a href="#how-it-works">How it works</a>
+          <a href="#using">Using the Atlas</a>
+        </div>
+      </div>
+    </footer>
+
+  </div>
+</main>
+
+<script>
+  (function () {
+    'use strict';
+    var KEY = 'atlas-theme';
+    var btn = document.getElementById('theme-toggle');
+    var root = document.documentElement;
+    function current() { return root.getAttribute('data-theme') === 'light' ? 'light' : 'dark'; }
+    function resolve() {
+      var saved = null;
+      try { saved = localStorage.getItem(KEY); } catch (e) { /* ignore */ }
+      if (saved === 'light' || saved === 'dark') return saved;
+      return window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+    }
+    function apply(theme, persist) {
+      var t = theme === 'light' ? 'light' : 'dark';
+      root.setAttribute('data-theme', t);
+      if (persist) { try { localStorage.setItem(KEY, t); } catch (e) { /* ignore */ } }
+      btn.setAttribute('aria-label', 'Switch to ' + (t === 'dark' ? 'light' : 'dark') + ' theme');
+      btn.title = 'Switch to ' + (t === 'dark' ? 'light' : 'dark') + ' theme';
+    }
+    btn.addEventListener('click', function () { apply(current() === 'dark' ? 'light' : 'dark', true); });
+    apply(current(), false);
+    if (window.matchMedia) {
+      try {
+        var mq = window.matchMedia('(prefers-color-scheme: light)');
+        var onChange = function () { apply(resolve(), false); };
+        if (mq.addEventListener) mq.addEventListener('change', onChange);
+        else if (mq.addListener) mq.addListener(onChange);
+      } catch (e) { /* ignore */ }
+    }
+  })();
+</script>
+</body>
+</html>

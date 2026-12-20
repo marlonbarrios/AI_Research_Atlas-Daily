@@ -1,0 +1,8 @@
+# Local/generated files not tracked in the source repository
+__pycache__/
+*.pyc
+.DS_Store
+downloads/
+logs/
+publish.conf
+.publish/

@@ -1,0 +1,11 @@
+# Optional overrides for publish.sh. Defaults already target:
+#   repo:   git@github.com:marlonbarrios/AI_Research_Atlas-Daily.git
+#   branch: gh-pages
+#   URL:    https://marlonbarrios.github.io/AI_Research_Atlas-Daily/
+# Copy this file to publish.conf only if you need different settings
+# (environment variables override publish.conf as well).
+#
+# ATLAS_PAGES_REPO=git@github.com:YOUR_USER/YOUR_REPO.git
+# ATLAS_PAGES_BRANCH=gh-pages
+# ATLAS_PAGES_URL=https://YOUR_USER.github.io/YOUR_REPO/
+# ATLAS_PAGES_CACHE=/path/to/cache
