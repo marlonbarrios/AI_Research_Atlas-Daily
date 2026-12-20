@@ -1,0 +1,50 @@
+{
+ "latest": "2026-12-19",
+ "started": "2026-12-19",
+ "generated_at": "2026-12-19T19:06:04-05:00",
+ "days": [
+  {
+   "date": "2026-12-19",
+   "papers": 332,
+   "tags": 24,
+   "links": 484,
+   "by_topic": {
+    "LLMs & Foundation Models": 81,
+    "Mechanistic Interpretability": 7,
+    "Reasoning & Planning": 11,
+    "Recursive Self-Improvement": 5,
+    "Agents & Tool Use": 35,
+    "Retrieval & RAG": 12,
+    "Reinforcement Learning": 24,
+    "Diffusion & Generative Models": 19,
+    "Multimodal & Vision-Language": 12,
+    "Computer Vision & Perception": 15,
+    "Speech & Audio": 9,
+    "Robotics & Embodied AI": 18,
+    "Graphs & Geometric Learning": 8,
+    "Safety & Alignment": 8,
+    "Efficiency & Systems": 31,
+    "Representation & Continual Learning": 16,
+    "Time Series & Forecasting": 12,
+    "Optimization & Theory": 43,
+    "Medical, Bio & Scientific ML": 26,
+    "Physics-Informed & Quantum ML": 38,
+    "Federated, Privacy & Decentralized": 1,
+    "Synthetic Cognition": 0,
+    "Cognitive Science & AI": 2,
+    "Philosophy of AI": 1,
+    "Other": 37
+   },
+   "by_group": {
+    "cs.AI": 108,
+    "cs.LG": 126,
+    "cs.CL": 72,
+    "cs.CV": 82,
+    "stat.ML": 50,
+    "cs.PHYS": 50
+   },
+   "fetched_at": "2026-12-19T18:13:19-05:00",
+   "generated_at": "2026-12-19T19:06:04-05:00"
+  }
+ ]
+}
