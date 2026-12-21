@@ -1,7 +1,7 @@
 # Optional overrides for publish.sh. Defaults already target:
-#   repo:   git@github.com:marlonbarrios/AI_Research_Atlas-Daily.git
+#   repo:   git@github.com:marlonbarrios/ai-research-atlas-daily.git
 #   branch: gh-pages
-#   URL:    https://marlonbarrios.github.io/AI_Research_Atlas-Daily/
+#   URL:    https://marlonbarrios.github.io/ai-research-atlas-daily/
 # Copy this file to publish.conf only if you need different settings
 # (environment variables override publish.conf as well).
 #

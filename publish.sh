@@ -1,10 +1,10 @@
 #!/bin/bash
-# Publish the generated site/ folder to GitHub Pages for AI_Research_Atlas-Daily.
+# Publish the generated site/ folder to GitHub Pages for ai-research-atlas-daily.
 # The built site (site/index.html, about.html, days/, data/, lib/) becomes the
 # root of the gh-pages branch, along with .nojekyll.
 #
-# Defaults target marlonbarrios/AI_Research_Atlas-Daily → gh-pages and are
-# published at https://marlonbarrios.github.io/AI_Research_Atlas-Daily/.
+# Defaults target marlonbarrios/ai-research-atlas-daily → gh-pages and are
+# published at https://marlonbarrios.github.io/ai-research-atlas-daily/.
 # You can override settings in publish.conf (copied from publish.conf.example)
 # or with environment variables:
 #   ATLAS_PAGES_REPO    git remote URL (SSH or HTTPS)
@@ -30,9 +30,9 @@ ENV_CACHE="${ATLAS_PAGES_CACHE-}"
 [ -n "$ENV_URL" ] && ATLAS_PAGES_URL="$ENV_URL"
 [ -n "$ENV_CACHE" ] && ATLAS_PAGES_CACHE="$ENV_CACHE"
 
-REPO_URL="${ATLAS_PAGES_REPO:-git@github.com:marlonbarrios/AI_Research_Atlas-Daily.git}"
+REPO_URL="${ATLAS_PAGES_REPO:-git@github.com:marlonbarrios/ai-research-atlas-daily.git}"
 BRANCH="${ATLAS_PAGES_BRANCH:-gh-pages}"
-PAGES_URL="${ATLAS_PAGES_URL:-https://marlonbarrios.github.io/AI_Research_Atlas-Daily/}"
+PAGES_URL="${ATLAS_PAGES_URL:-https://marlonbarrios.github.io/ai-research-atlas-daily/}"
 CACHE="${ATLAS_PAGES_CACHE:-$HOME/Library/Caches/ai-research-atlas-gh-pages}"
 
 if [ -z "$REPO_URL" ] || [ "$REPO_URL" = "none" ]; then

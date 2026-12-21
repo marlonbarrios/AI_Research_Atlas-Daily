@@ -551,7 +551,7 @@
           <div class="step-num" aria-hidden="true">05</div>
           <div>
             <div class="step-head"><h3>Refresh automatically every morning</h3><span class="step-file">refresh.sh</span><span class="step-file">logs/refresh.log</span></div>
-            <p><code>refresh.sh</code> runs <code>fetch_arxiv.py</code> and then <code>build_graph.py</code>, and then calls <code>publish.sh</code> to push the rebuilt <code>site/</code> to the <code>gh-pages</code> branch of <code>marlonbarrios/AI_Research_Atlas-Daily</code>, served at <code>https://marlonbarrios.github.io/AI_Research_Atlas-Daily/</code>. It is scheduled through an OpenCode automation every day at <strong>06:00 America/New_York</strong> and logs each run to <code>logs/refresh.log</code>. Older day snapshots are never deleted. If fetching fails, the previous site stays intact; if publishing fails, the local site is still rebuilt.</p>
+            <p>A GitHub Actions workflow (<code>.github/workflows/daily.yml</code>) runs <code>fetch_arxiv.py</code> and then <code>build_graph.py</code> on GitHub's servers every day at <strong>06:00 America/New_York</strong>, and publishes the rebuilt <code>site/</code> to the <code>gh-pages</code> branch of <code>marlonbarrios/ai-research-atlas-daily</code>, served at <code>https://marlonbarrios.github.io/ai-research-atlas-daily/</code>. It keeps updating even when the author's laptop is asleep or offline. The same pipeline can be run locally through <code>refresh.sh</code> (fetch → build → <code>publish.sh</code>), which logs each run to <code>logs/refresh.log</code>. Older day snapshots are never deleted. If fetching fails, the previous site stays intact; if publishing fails, the local site is still rebuilt.</p>
           </div>
         </div>
 

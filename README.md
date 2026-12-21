@@ -8,13 +8,13 @@ The **same interactive site** works in three ways — online (served), locally s
 
 | Mode | How to open it | Interactive network, filters, search, trends, day pages, themes, About | PDF saving + most-downloaded stats |
 | --- | --- | --- | --- |
-| **Online (served)** | Open <https://marlonbarrios.github.io/AI_Research_Atlas-Daily/> | Yes — full interactive app and every daily snapshot page | PDF buttons open arXiv in a new tab; saving into `downloads/` needs the local server |
+| **Online (served)** | Open <https://marlonbarrios.github.io/ai-research-atlas-daily/> | Yes — full interactive app and every daily snapshot page | PDF buttons open arXiv in a new tab; saving into `downloads/` needs the local server |
 | **Local server** | `./serve.sh` → <http://localhost:8000> | Yes — full interactive app, all features | **Yes** — batch/single downloads into `downloads/`, progress, ledger and stats |
 | **Local files (no server)** | Double-click `site/index.html` (or a page in `site/days/`) | Yes — works offline; data is inlined and switching snapshots opens that day's page | PDF buttons open arXiv in a new tab |
 
 **In short:** online hosting (or any static web server serving `site/`) and opening the files locally both give the full interactive Atlas; running `./serve.sh` locally adds PDF downloads and the most-downloaded category/topic statistics. PDF saving is the only mode-specific feature — everything else behaves the same everywhere.
 
-- **Online URL:** <https://marlonbarrios.github.io/AI_Research_Atlas-Daily/> (repo: <https://github.com/marlonbarrios/AI_Research_Atlas-Daily>).
+- **Online URL:** <https://marlonbarrios.github.io/ai-research-atlas-daily/> (repo: <https://github.com/marlonbarrios/ai-research-atlas-daily>).
 - **Focus topics:** Mechanistic Interpretability and Recursive Self-Improvement are first-class topics alongside Safety & Alignment, LLMs, Reasoning, and 20 more.
 
 ## Features
@@ -33,7 +33,7 @@ The **same interactive site** works in three ways — online (served), locally s
 
 ### Online (hosted)
 
-Open <https://marlonbarrios.github.io/AI_Research_Atlas-Daily/>. The site is fully static: `index.html`, `about.html`, `days/*.html`, `data/*` and the bundled `lib/force-graph.min.js`. Because data is stored in JSON files, the Snapshot dropdown, day pages, trends, themes and the About page all work on GitHub Pages, Netlify, any static web host, or any web server pointed at `site/`.
+Open <https://marlonbarrios.github.io/ai-research-atlas-daily/>. The site is fully static: `index.html`, `about.html`, `days/*.html`, `data/*` and the bundled `lib/force-graph.min.js`. Because data is stored in JSON files, the Snapshot dropdown, day pages, trends, themes and the About page all work on GitHub Pages, Netlify, any static web host, or any web server pointed at `site/`.
 
 On the online copy, clicking **Download PDF** / **PDF ↗** opens the arXiv PDF in a new tab; batch saving into a folder on your computer is disabled because browsers cannot write to `downloads/` on a remote site. Run the local server for that.
 
@@ -66,7 +66,7 @@ ATLAS_PUBLISH=0 ./refresh.sh   # local refresh without publishing
 
 `refresh.sh` runs `fetch_arxiv.py` (recent papers per category, merged by arXiv ID) then `build_graph.py` (keywords → topics → graph → manifest → day pages → `site/index.html` → filled `about.html`), then calls `publish.sh`. Logs go to `logs/refresh.log`.
 
-**Publishing defaults:** `publish.sh` targets `git@github.com:marlonbarrios/AI_Research_Atlas-Daily.git`, branch `gh-pages`, served at <https://marlonbarrios.github.io/AI_Research_Atlas-Daily/>. Each run replaces the root of `gh-pages` with the built `site/` plus `.nojekyll`, commits and pushes (with retries). A sparse cache under `~/Library/Caches/ai-research-atlas-gh-pages` keeps publishes small. Override the repo, branch, URL or cache in `publish.conf` (copied from `publish.conf.example`) or with environment variables. Set `ATLAS_PAGES_REPO=none` to skip publishing.
+**Publishing defaults:** `publish.sh` targets `git@github.com:marlonbarrios/ai-research-atlas-daily.git`, branch `gh-pages`, served at <https://marlonbarrios.github.io/ai-research-atlas-daily/>. Each run replaces the root of `gh-pages` with the built `site/` plus `.nojekyll`, commits and pushes (with retries). A sparse cache under `~/Library/Caches/ai-research-atlas-gh-pages` keeps publishes small. Override the repo, branch, URL or cache in `publish.conf` (copied from `publish.conf.example`) or with environment variables. Set `ATLAS_PAGES_REPO=none` to skip publishing.
 
 The source project lives on the default `mondrian` branch; `gh-pages` contains only the generated website. A push triggers GitHub Pages to update the hosted site in about a minute.
 
@@ -90,7 +90,7 @@ An optional local OpenCode automation can also run `./refresh.sh` on this Mac at
 | `serve.py` / `serve.sh` | Local server: static site + `/api/health`, `/api/stats`, `/api/download`, `/api/download/status` |
 | `download_pdfs.py` | PDF downloader, ledger and stats; also a CLI |
 | `refresh.sh` | Daily wrapper: fetch + build + publish (if configured), logged to `logs/refresh.log` |
-| `publish.sh` / `publish.conf.example` | Publishes `site/` to the `gh-pages` branch of `marlonbarrios/AI_Research_Atlas-Daily`; optional overrides |
+| `publish.sh` / `publish.conf.example` | Publishes `site/` to the `gh-pages` branch of `marlonbarrios/ai-research-atlas-daily`; optional overrides |
 | `.github/workflows/daily.yml` | GitHub Actions daily refresh at 06:00 America/New_York: fetch → build → publish `site/` to `gh-pages` |
 | `downloads/` | Saved PDFs + `ledger.json` (created by the first local download; local only) |
 
@@ -117,5 +117,5 @@ Edit `topics.json`, then run `python3 build_graph.py` to retag the latest snapsh
 ## Notes
 
 - Tagging is keyword-based and deliberately transparent; papers that miss every topic fall back to **Other**.
-- The About page is in the top bar and sidebar in every mode (online at <https://marlonbarrios.github.io/AI_Research_Atlas-Daily/about.html>, locally at `site/about.html`).
+- The About page is in the top bar and sidebar in every mode (online at <https://marlonbarrios.github.io/ai-research-atlas-daily/about.html>, locally at `site/about.html`).
 - The site is static and has no trackers or external scripts. Only arXiv (for paper metadata/PDFs) and your chosen hosting provider are contacted.
