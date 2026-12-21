@@ -70,7 +70,11 @@ ATLAS_PUBLISH=0 ./refresh.sh   # local refresh without publishing
 
 The source project lives on the default `mondrian` branch; `gh-pages` contains only the generated website. A push triggers GitHub Pages to update the hosted site in about a minute.
 
-An OpenCode automation runs `./refresh.sh` every day at **06:00 America/New_York**. If fetching fails, the previous local and online sites stay intact. If publishing fails, the local site is still rebuilt and the failure is logged; running `./publish.sh` later pushes the same site.
+**Daily refresh on GitHub (no Mac required):** `.github/workflows/daily.yml` runs the same pipeline on GitHub's servers every day at **06:00 America/New_York** (two UTC schedules plus a New York-hour guard handle daylight saving). It checks out the `mondrian` source, restores earlier day snapshots from `gh-pages`, runs `fetch_arxiv.py` and `build_graph.py`, and publishes `site/` to `gh-pages`. The hosted site therefore keeps updating even when this Mac is asleep or offline. Run it on demand from the repo's **Actions → Daily refresh → Run workflow**.
+
+`fetch_arxiv.py` is bounded by `request.max_total_seconds` (default 600 s, per-request timeout 30 s, 3 attempts), so a slow arXiv response can no longer hang a refresh indefinitely; any categories skipped at the deadline are listed in the snapshot's `failures` field while the rest of the site still builds. If fetching fails completely, the previous local and online sites stay intact. If publishing fails, the local site is still rebuilt and the failure is logged; running `./publish.sh` later pushes the same site.
+
+An optional local OpenCode automation can also run `./refresh.sh` on this Mac at 06:00 America/New_York; it is redundant once the GitHub workflow is active and is kept paused to avoid duplicate publishes.
 
 ## Files
 
@@ -87,6 +91,7 @@ An OpenCode automation runs `./refresh.sh` every day at **06:00 America/New_York
 | `download_pdfs.py` | PDF downloader, ledger and stats; also a CLI |
 | `refresh.sh` | Daily wrapper: fetch + build + publish (if configured), logged to `logs/refresh.log` |
 | `publish.sh` / `publish.conf.example` | Publishes `site/` to the `gh-pages` branch of `marlonbarrios/AI_Research_Atlas-Daily`; optional overrides |
+| `.github/workflows/daily.yml` | GitHub Actions daily refresh at 06:00 America/New_York: fetch → build → publish `site/` to `gh-pages` |
 | `downloads/` | Saved PDFs + `ledger.json` (created by the first local download; local only) |
 
 ## Categories

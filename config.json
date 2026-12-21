@@ -20,8 +20,9 @@
     "api_url": "https://export.arxiv.org/api/query",
     "page_size": 100,
     "delay_seconds": 3.0,
-    "retries": 4,
-    "timeout_seconds": 60,
+    "retries": 3,
+    "timeout_seconds": 30,
+    "max_total_seconds": 600,
     "user_agent": "ai-research-atlas/1.0 (personal research visualizer; daily refresh)"
   }
 }

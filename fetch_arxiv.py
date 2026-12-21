@@ -58,16 +58,20 @@ def build_url(api_url: str, query: str, start: int, count: int) -> str:
     return f"{api_url}?{urllib.parse.urlencode(params)}"
 
 
-def fetch_xml(url: str, request_cfg: dict) -> bytes:
-    retries = int(request_cfg.get("retries", 4))
-    timeout = float(request_cfg.get("timeout_seconds", 60))
+def fetch_xml(url: str, request_cfg: dict, deadline: float | None = None) -> bytes:
+    retries = int(request_cfg.get("retries", 3))
+    timeout = float(request_cfg.get("timeout_seconds", 30))
     headers = {"User-Agent": request_cfg.get("user_agent", "ai-research-atlas/1.0")}
     last_error: Exception | None = None
 
     for attempt in range(1, retries + 1):
+        remaining = None if deadline is None else deadline - time.time()
+        if remaining is not None and remaining <= 5:
+            raise RuntimeError("time budget exhausted before request")
+        attempt_timeout = timeout if remaining is None else min(timeout, remaining)
         try:
             req = urllib.request.Request(url, headers=headers)
-            with urllib.request.urlopen(req, timeout=timeout) as resp:
+            with urllib.request.urlopen(req, timeout=attempt_timeout) as resp:
                 data = resp.read()
             if not data.lstrip().startswith(b"<?xml") and b"<feed" not in data[:2000]:
                 raise ValueError("response is not an Atom feed")
@@ -76,7 +80,11 @@ def fetch_xml(url: str, request_cfg: dict) -> bytes:
             last_error = exc
             if attempt < retries:
                 wait = min(45, 5 * (2 ** (attempt - 1)))
-                print(f"  ! request failed ({exc}); retrying in {wait}s [{attempt}/{retries}]", flush=True)
+                if deadline is not None:
+                    wait = min(wait, deadline - time.time() - 5)
+                    if wait <= 0:
+                        break
+                print(f"  ! request failed ({exc}); retrying in {wait:.0f}s [{attempt}/{retries}]", flush=True)
                 time.sleep(wait)
     raise RuntimeError(f"request failed after {retries} attempts: {last_error}")
 
@@ -128,7 +136,7 @@ def parse_entry(entry: ET.Element, group_id: str) -> dict | None:
     }
 
 
-def fetch_group(cat: dict, request_cfg: dict) -> tuple[list[dict], int]:
+def fetch_group(cat: dict, request_cfg: dict, deadline: float | None = None) -> tuple[list[dict], int]:
     """Fetch up to `limit` recent entries for one category group."""
     api_url = request_cfg["api_url"]
     limit = int(cat.get("limit", 50))
@@ -144,7 +152,7 @@ def fetch_group(cat: dict, request_cfg: dict) -> tuple[list[dict], int]:
         url = build_url(api_url, query, start, count)
         if start > 0 or len(papers) > 0:
             time.sleep(delay)
-        xml_bytes = fetch_xml(url, request_cfg)
+        xml_bytes = fetch_xml(url, request_cfg, deadline)
         root = ET.fromstring(xml_bytes)
         if total_reported is None:
             total_text = root.findtext("{http://a9.com/-/spec/opensearch/1.1/}totalResults")
@@ -195,6 +203,8 @@ def main() -> int:
 
     date = local_date()
     started = time.time()
+    budget = float(request_cfg.get("max_total_seconds", 600))
+    deadline = started + budget
     by_id: dict[str, dict] = {}
     stats: dict[str, dict] = {}
     failures: list[str] = []
@@ -202,8 +212,13 @@ def main() -> int:
     for i, cat in enumerate(groups):
         gid = cat["id"]
         print(f"[{i + 1}/{len(groups)}] fetching {gid}: {cat.get('query') or ('cat:' + gid)} (limit {cat.get('limit', 50)})", flush=True)
+        if deadline - time.time() <= 5:
+            failures.append(f"{gid}: skipped (time budget of {budget:.0f}s exhausted)")
+            stats[gid] = {"fetched": 0, "total_available": None, "error": "time budget exhausted"}
+            print(f"  ! skipping {gid}: time budget of {budget:.0f}s exhausted", flush=True)
+            continue
         try:
-            papers, total = fetch_group(cat, request_cfg)
+            papers, total = fetch_group(cat, request_cfg, deadline)
         except Exception as exc:  # noqa: BLE001
             failures.append(f"{gid}: {exc}")
             stats[gid] = {"fetched": 0, "total_available": None, "error": str(exc)}
@@ -220,7 +235,9 @@ def main() -> int:
         stats[gid] = {"fetched": len(papers), "new_unique": added, "total_available": total}
         print(f"  got {len(papers)} papers ({added} new, {total} total in category)", flush=True)
         if i < len(groups) - 1:
-            time.sleep(float(request_cfg.get("delay_seconds", 3.0)))
+            pause = min(float(request_cfg.get("delay_seconds", 3.0)), max(0.0, deadline - time.time() - 5))
+            if pause > 0:
+                time.sleep(pause)
 
     if not by_id:
         print("No papers fetched; keeping previous snapshot untouched.", file=sys.stderr)
