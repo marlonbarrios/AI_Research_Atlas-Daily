@@ -569,7 +569,7 @@
           <div>
             <div class="step-head"><h3>Summarize and chat with a local Ollama model</h3><span class="step-file">template.html</span><span class="step-file">serve.py</span></div>
             <p>The top-bar <strong>Ollama</strong> button opens a panel that connects to an Ollama server on your own computer and lists its installed models. Pick a model and a context — one selected paper, several ticked papers, the papers shown by the current filters, or the whole snapshot — then press <strong>Summarize</strong> or ask a question. Replies stream as the model writes them, <strong>Stop</strong> cancels generation, and long contexts are trimmed with a note saying how many papers fit.</p>
-            <p>With <code>./serve.sh</code>, the local server proxies <code>/api/ollama/tags</code> and <code>/api/ollama/chat</code> to Ollama (default <code>http://127.0.0.1:11434</code>, override with <code>OLLAMA_HOST</code>), which avoids browser CORS restrictions. On the static site the page calls the Ollama URL directly, so Ollama must allow the site origin via <code>OLLAMA_ORIGINS</code>. Paper metadata, abstracts and your questions go only to your Ollama server.</p>
+            <p>With <code>./serve.sh</code>, the local server proxies <code>/api/ollama/tags</code> and <code>/api/ollama/chat</code> to Ollama (default <code>http://127.0.0.1:11434</code>, override with <code>OLLAMA_HOST</code>), which avoids browser CORS and local-network restrictions. On the static site the page can try a direct call to the Ollama URL instead, but hosted HTTPS pages and <code>file://</code> pages are often blocked from reaching <code>localhost</code> by the browser (even when Ollama allows the origin via <code>OLLAMA_ORIGINS</code>), so <code>./serve.sh</code> at <code>http://localhost:8000</code> is the reliable way to use the panel. Paper metadata, abstracts and your questions go only to your Ollama server.</p>
           </div>
         </div>
       </div>
@@ -588,7 +588,7 @@
           <span class="mode-tag">Online · served</span>
           <h3>Open the hosted site</h3>
           <p>Open the Atlas URL in any browser. The network, filters, search, trends, Snapshot dropdown, day pages, themes and this About page all work from the static site.</p>
-          <p class="mode-best"><b>PDF buttons</b> open arXiv in a new tab. Saving into <code>downloads/</code> needs the local server below. <b>Ollama</b> works by calling <code>http://localhost:11434</code> directly if your local Ollama allows this origin (set <code>OLLAMA_ORIGINS</code>); <code>./serve.sh</code> avoids that setup.</p>
+          <p class="mode-best"><b>PDF buttons</b> open arXiv in a new tab. Saving into <code>downloads/</code> needs the local server below. For <b>Ollama</b>, browsers usually block a hosted HTTPS page from calling <code>http://localhost</code>; run <code>./serve.sh</code> and open <code>http://localhost:8000</code> to use the local proxy. (A direct call to <code>http://localhost:11434</code> works only in browsers that permit it, with <code>OLLAMA_ORIGINS</code> set and local-network access allowed.)</p>
         </div>
         <div class="mode-card">
           <span class="mode-tag">Local · served</span>
@@ -600,10 +600,10 @@
           <span class="mode-tag alt">Local · files</span>
           <h3>Open <code>site/index.html</code></h3>
           <p>Double-click the generated page (or any page in <code>site/days/</code>) with no server. Snapshot data is inlined, so the map, filters, details, trends and themes work straight from disk.</p>
-          <p class="mode-best"><b>Snapshot dropdown:</b> choosing another day opens that day's standalone page. <b>PDF buttons</b> open arXiv. The <b>Ollama</b> panel can call the URL in its connection box, but browsers often block <code>file://</code> requests — use <code>./serve.sh</code> for reliable access.</p>
+          <p class="mode-best"><b>Snapshot dropdown:</b> choosing another day opens that day's standalone page. <b>PDF buttons</b> open arXiv. The <b>Ollama</b> panel can try the URL in its connection box, but browsers usually block <code>file://</code> pages from reaching <code>localhost</code> — open the Atlas through <code>./serve.sh</code> for reliable summaries and chat.</p>
         </div>
       </div>
-      <p class="modes-note"><b>The two mode-specific extras:</b> saving PDFs into a folder and the Ollama proxy are only available in <b>local · served</b> mode (<code>./serve.sh</code>). On the online site and when opening files directly, the network is fully interactive, PDF/arXiv buttons open the paper on arXiv, and the Ollama panel can still call your Ollama server directly if it allows the page's origin.</p>
+      <p class="modes-note"><b>The two mode-specific extras:</b> saving PDFs into a folder and the Ollama proxy are only available in <b>local · served</b> mode (<code>./serve.sh</code>). On the online site and when opening files directly, the network is fully interactive and PDF/arXiv buttons open the paper on arXiv. The Ollama panel still lets you try a direct connection to your Ollama server, but browsers usually block hosted HTTPS or <code>file://</code> pages from reaching <code>localhost</code>; use <code>http://localhost:8000</code> for reliable local AI.</p>
 
       <div class="feature-grid">
         <div class="card feature">
@@ -681,7 +681,7 @@
           <div class="f-ico" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"></path><path d="M19 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"></path></svg></div>
           <h3>Summaries &amp; chat with local Ollama</h3>
           <p>Press <b>Ollama</b> in the top bar to connect to Ollama on your computer and pick any installed model. Choose the context — <b>Selected papers</b> (tick one or many in the picker), papers <b>shown by filters</b>, or the <b>whole snapshot</b> — then press <b>Summarize</b> or type a question. Inside a paper's details, <b>Summarize with Ollama</b> and <b>Ask about this paper</b> jump straight to a one-paper thread.</p>
-          <p>Replies stream in as the model writes, <b>Stop</b> cancels generation, and <b>Clear</b> starts a fresh thread. Long contexts are trimmed so a note can say how many papers fit. With <code>./serve.sh</code> the local server proxies Ollama, so no CORS setup is needed; on the static site Ollama must allow the page origin (<code>OLLAMA_ORIGINS</code>). Everything is sent only to your own Ollama server.</p>
+          <p>Replies stream in as the model writes, <b>Stop</b> cancels generation, and <b>Clear</b> starts a fresh thread. Long contexts are trimmed so a note can say how many papers fit. <code>./serve.sh</code> is the reliable way to connect: its local server proxies Ollama at <code>http://localhost:8000</code>, avoiding browser CORS and local-network blocks. Everything is sent only to your own Ollama server.</p>
         </div>
 
         <div class="card feature">
@@ -763,7 +763,7 @@
       </div>
 
       <div class="run-note">
-        <strong>Ollama:</strong> install Ollama and pull at least one model (for example <code>ollama pull qwen3.5:4b</code>). Keep Ollama running (the desktop app or <code>ollama serve</code>), start the Atlas with <code>./serve.sh</code>, open the <strong>Ollama</strong> panel and press <strong>Connect</strong>. Set <code>OLLAMA_HOST</code> if Ollama listens elsewhere; <code>ATLAS_OLLAMA_TIMEOUT</code> (default 900 seconds) caps a streaming request. For the hosted site, add <code>https://marlonbarrios.github.io</code> to <code>OLLAMA_ORIGINS</code> before starting Ollama.
+        <strong>Ollama:</strong> install Ollama and pull at least one model (for example <code>ollama pull qwen3.5:4b</code>). Keep Ollama running (the desktop app or <code>ollama serve</code>), start the Atlas with <code>./serve.sh</code> and open <code>http://localhost:8000</code>, then open the <strong>Ollama</strong> panel and press <strong>Connect</strong>. Set <code>OLLAMA_HOST</code> if Ollama listens elsewhere; <code>ATLAS_OLLAMA_TIMEOUT</code> (default 900 seconds) caps a streaming request. Direct calls from the hosted site or <code>file://</code> require <code>OLLAMA_ORIGINS</code> plus browser local-network permission and are often blocked — prefer the local server.
       </div>
 
       <div class="run-note">
@@ -806,7 +806,7 @@
         <div class="note-card"><b>Snapshot counts vary</b><span>arXiv publishing rates differ by weekday and category; a snapshot holds up to the category limits, minus duplicates merged across categories.</span></div>
         <div class="note-card"><b>What “most downloaded” means</b><span>Each PDF in <code>downloads/</code> counts once for every category and topic of its paper. The most downloaded category and topic are the ones with the highest counts; a paper with two topics counts toward both.</span></div>
         <div class="note-card"><b>Dates and timezone</b><span>The Atlas started on December 19, 2026. Snapshots are dated by local day, and the daily refresh runs at 06:00 America/New_York. Publication dates come from arXiv and usually trail the snapshot by a day or two.</span></div>
-        <div class="note-card"><b>Ollama is optional</b><span>The Atlas does not bundle an AI model. To summarize or chat, Ollama must be installed and running on your computer with at least one pulled model (for example <code>ollama pull qwen3.5:4b</code>). <code>./serve.sh</code> proxies to <code>http://127.0.0.1:11434</code> by default; set <code>OLLAMA_HOST</code> for another address. When the page is hosted online, the panel calls Ollama directly, so add the site's origin to <code>OLLAMA_ORIGINS</code>.</span></div>
+        <div class="note-card"><b>Ollama is optional</b><span>The Atlas does not bundle an AI model. To summarize or chat, Ollama must be installed and running on your computer with at least one pulled model (for example <code>ollama pull qwen3.5:4b</code>). Start the Atlas with <code>./serve.sh</code> and open <code>http://localhost:8000</code>: the local server proxies to <code>http://127.0.0.1:11434</code> by default (set <code>OLLAMA_HOST</code> for another address), so your browser needs no CORS setup. The hosted page can try a direct call to Ollama, but browsers usually block HTTPS or <code>file://</code> pages from reaching <code>localhost</code>.</span></div>
         <div class="note-card"><b>Private and offline-friendly</b><span>There are no accounts, trackers or external scripts. The graph library is bundled locally; the only network calls are to arXiv (for fetching and for PDFs/links), your hosting provider, and — only when you open the Ollama panel — the Ollama server on your own computer.</span></div>
       </div>
     </section>
