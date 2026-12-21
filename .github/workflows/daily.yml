@@ -9,6 +9,19 @@ on:
     - cron: '0 10 * * *'
     - cron: '0 11 * * *'
   workflow_dispatch:
+  # Also rebuild and publish when the site source changes (the guard only
+  # applies to schedule runs, so pushes skip it and deploy right away).
+  push:
+    branches:
+      - mondrian
+    paths:
+      - 'template.html'
+      - 'about.html'
+      - 'build_graph.py'
+      - 'topics.json'
+      - 'config.json'
+      - 'fetch_arxiv.py'
+      - '.github/workflows/daily.yml'
 
 permissions:
   contents: write

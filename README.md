@@ -6,13 +6,13 @@ A daily-updated, interactive network visualization of recent AI/ML papers from a
 
 The **same interactive site** works in three ways — online (served), locally served, or straight from local files. No build step is needed to view it.
 
-| Mode | How to open it | Interactive network, filters, search, trends, day pages, themes, About | PDF saving + most-downloaded stats |
-| --- | --- | --- | --- |
-| **Online (served)** | Open <https://marlonbarrios.github.io/ai-research-atlas-daily/> | Yes — full interactive app and every daily snapshot page | PDF buttons open arXiv in a new tab; saving into `downloads/` needs the local server |
-| **Local server** | `./serve.sh` → <http://localhost:8000> | Yes — full interactive app, all features | **Yes** — batch/single downloads into `downloads/`, progress, ledger and stats |
-| **Local files (no server)** | Double-click `site/index.html` (or a page in `site/days/`) | Yes — works offline; data is inlined and switching snapshots opens that day's page | PDF buttons open arXiv in a new tab |
+| Mode | How to open it | Interactive network, filters, search, trends, day pages, themes, About | Ollama summaries & chat | PDF saving + most-downloaded stats |
+| --- | --- | --- | --- | --- |
+| **Online (served)** | Open <https://marlonbarrios.github.io/ai-research-atlas-daily/> | Yes — full interactive app and every daily snapshot page | Direct browser call to Ollama on `http://localhost:11434` (add the site origin to `OLLAMA_ORIGINS`; or use `./serve.sh` for the proxy) | PDF buttons open arXiv in a new tab; saving into `downloads/` needs the local server |
+| **Local server** | `./serve.sh` → <http://localhost:8000> | Yes — full interactive app, all features | **Yes** — proxied by `./serve.sh` to Ollama (no CORS setup) | **Yes** — batch/single downloads into `downloads/`, progress, ledger and stats |
+| **Local files (no server)** | Double-click `site/index.html` (or a page in `site/days/`) | Yes — works offline; data is inlined and switching snapshots opens that day's page | Direct browser call to Ollama; if the browser blocks it, run `./serve.sh` | PDF buttons open arXiv in a new tab |
 
-**In short:** online hosting (or any static web server serving `site/`) and opening the files locally both give the full interactive Atlas; running `./serve.sh` locally adds PDF downloads and the most-downloaded category/topic statistics. PDF saving is the only mode-specific feature — everything else behaves the same everywhere.
+**In short:** online hosting (or any static web server serving `site/`) and opening the files locally both give the full interactive Atlas; running `./serve.sh` locally adds PDF downloads, the most-downloaded category/topic statistics, and an Ollama proxy for local AI summaries and chat. Those two server-backed extras are the only mode-specific features — everything else behaves the same everywhere.
 
 - **Online URL:** <https://marlonbarrios.github.io/ai-research-atlas-daily/> (repo: <https://github.com/marlonbarrios/ai-research-atlas-daily>).
 - **Focus topics:** Mechanistic Interpretability and Recursive Self-Improvement are first-class topics alongside Safety & Alignment, LLMs, Reasoning, and 20 more.
@@ -26,6 +26,7 @@ The **same interactive site** works in three ways — online (served), locally s
 - **Daily day pages** — every snapshot gets its own standalone page and JSON; the **Snapshot** dropdown lists every day and works online, on `file://`, and with the local server.
 - **Slow ambient motion** — after the force layout settles, nodes drift by ~1–3 px on long, unrelated cycles; the drift pauses while dragging and honors `prefers-reduced-motion`.
 - **Light & dark themes** — toggle in the top bar; saved in the browser and applied to the network, details, trends and About page.
+- **Ollama summaries & chat** — connect from the top-bar **Ollama** button to Ollama on your computer, pick any installed model, and summarize or chat (streaming) about one selected paper, several ticked papers, the papers shown by your filters, or the whole snapshot.
 - **PDF saving + stats (local server)** — downloads PDFs for shown papers into `downloads/` and reports the most downloaded category and topic.
 - **About page** — explains what the Atlas is, how the pipeline works, and how to use it.
 
@@ -49,12 +50,22 @@ On the online copy, clicking **Download PDF** / **PDF ↗** opens the arXiv PDF 
 - `GET /api/stats` — saved PDF totals, most downloaded category and topic
 - `POST /api/download` — saves PDFs for shown papers into `downloads/` (3 workers, retries, existing files skipped)
 - `GET /api/download/status?id=…` — polled by the page for progress
+- `GET /api/ollama/tags` — proxies installed models from Ollama (`OLLAMA_HOST`, default `http://127.0.0.1:11434`)
+- `POST /api/ollama/chat` — proxies a streaming chat request to Ollama and relays its NDJSON tokens
 
-It never touches the network except to fetch PDFs from arXiv. Existing PDFs in `downloads/` are skipped and counted in `downloads/ledger.json`.
+It never touches the network except to fetch PDFs from arXiv and to talk to the local Ollama server when you use the AI panel. Existing PDFs in `downloads/` are skipped and counted in `downloads/ledger.json`.
 
 ### Local files (offline, no server)
 
 Open `site/index.html` directly, or any `site/days/<date>.html`. The latest snapshot and manifest are inlined into each page, so the network, filters, details, trends, themes and About page work with `file://`. If a day's JSON cannot be fetched (as happens with `file://`), choosing another snapshot opens that day's standalone generated page instead of downloading data. PDF buttons open arXiv.
+
+### Ollama summaries & chat (local AI)
+
+Open the **Ollama** panel from the top bar, press **Connect**, and pick one of the models installed in Ollama from the dropdown. Choose what to discuss — **Selected papers** (tick one or several in the picker, or use **Summarize with Ollama** / **Ask about this paper** inside a paper's details), **Shown by filters**, or **Whole snapshot** — then press **Summarize** or type a question. Long contexts are trimmed to fit the model (the panel says how many papers fit), replies stream token by token while the model writes, **Stop** cancels generation, **Clear** starts a fresh thread, and the endpoint and chosen model are remembered in the browser.
+
+- **With `./serve.sh`** the local server proxies `/api/ollama/tags` and `/api/ollama/chat` to Ollama, so the page works with no browser CORS setup. The upstream defaults to `http://127.0.0.1:11434`; override it with `OLLAMA_HOST=http://host:port ./serve.sh`. `ATLAS_OLLAMA_TIMEOUT` (seconds, default `900`) caps a streaming request.
+- **On the static site** (GitHub Pages or `file://`) the page calls Ollama directly at `http://localhost:11434` (editable in the panel). Ollama must be running and allow this page's origin: restart it with `OLLAMA_ORIGINS=https://marlonbarrios.github.io` (or `OLLAMA_ORIGINS=*` on a trusted machine), then press **Connect**. `file://` pages send a `null` origin, so they usually need `*` or the local server. If the browser blocks the direct call, open the Atlas through `./serve.sh` at `http://localhost:8000` — its proxy avoids CORS and mixed-content limits.
+- **Privacy:** only the selected paper metadata, abstracts and your questions are sent, and only to the Ollama server you connect to on your own computer. Nothing goes to this site's host or any third party.
 
 ## Refresh & publish online
 
@@ -70,7 +81,7 @@ ATLAS_PUBLISH=0 ./refresh.sh   # local refresh without publishing
 
 The source project lives on the default `mondrian` branch; `gh-pages` contains only the generated website. A push triggers GitHub Pages to update the hosted site in about a minute.
 
-**Daily refresh on GitHub (no Mac required):** `.github/workflows/daily.yml` runs the same pipeline on GitHub's servers every day at **06:00 America/New_York** (two UTC schedules plus a New York-hour guard handle daylight saving). It checks out the `mondrian` source, restores earlier day snapshots from `gh-pages`, runs `fetch_arxiv.py` and `build_graph.py`, and publishes `site/` to `gh-pages`. The hosted site therefore keeps updating even when this Mac is asleep or offline. Run it on demand from the repo's **Actions → Daily refresh → Run workflow**.
+**Daily refresh on GitHub (no Mac required):** `.github/workflows/daily.yml` runs the same pipeline on GitHub's servers every day at **06:00 America/New_York** (two UTC schedules plus a New York-hour guard handle daylight saving). It checks out the `mondrian` source, restores earlier day snapshots from `gh-pages`, runs `fetch_arxiv.py` and `build_graph.py`, and publishes `site/` to `gh-pages`. The hosted site therefore keeps updating even when this Mac is asleep or offline. The workflow also runs when source files that shape the site (`template.html`, `about.html`, `build_graph.py`, `topics.json`, `config.json`, `fetch_arxiv.py` or the workflow itself) are pushed to `mondrian`, so code changes go live without a manual `./publish.sh`. Run it on demand from the repo's **Actions → Daily refresh → Run workflow**, or watch its status at <https://github.com/marlonbarrios/ai-research-atlas-daily/actions/workflows/daily.yml>.
 
 `fetch_arxiv.py` is bounded by `request.max_total_seconds` (default 600 s, per-request timeout 30 s, 3 attempts), so a slow arXiv response can no longer hang a refresh indefinitely; any categories skipped at the deadline are listed in the snapshot's `failures` field while the rest of the site still builds. If fetching fails completely, the previous local and online sites stay intact. If publishing fails, the local site is still rebuilt and the failure is logged; running `./publish.sh` later pushes the same site.
 
@@ -84,10 +95,10 @@ An optional local OpenCode automation can also run `./refresh.sh` on this Mac at
 | `topics.json` | 25 editable topics: names, colors and keywords (title matches weigh 4×, abstract 1×; score ≥ 3 required; max 2 topics per paper) |
 | `fetch_arxiv.py` | Fetches recent papers from the arXiv API → `data/raw/papers-<date>.json`, `data/raw/latest.json` |
 | `build_graph.py` | Tags papers, builds graph JSON, manifest, standalone day pages, latest `index.html`, and copies/fills `about.html` |
-| `template.html` | App shell (styles + force-graph app; snapshot data is inlined at build time) |
+| `template.html` | App shell (styles + force-graph app, Ollama summaries/chat panel; snapshot data is inlined at build time) |
 | `about.html` | About this project page (copied to `site/about.html` with live counts/dates) |
 | `site/` | Generated static site: `index.html`, `about.html`, `days/<date>.html`, `data/manifest.json`, `data/days/*.json`, `data/latest.json`, `lib/force-graph.min.js` |
-| `serve.py` / `serve.sh` | Local server: static site + `/api/health`, `/api/stats`, `/api/download`, `/api/download/status` |
+| `serve.py` / `serve.sh` | Local server: static site + `/api/health`, `/api/stats`, `/api/download`, `/api/download/status`, plus the Ollama proxy `/api/ollama/tags` and `/api/ollama/chat` |
 | `download_pdfs.py` | PDF downloader, ledger and stats; also a CLI |
 | `refresh.sh` | Daily wrapper: fetch + build + publish (if configured), logged to `logs/refresh.log` |
 | `publish.sh` / `publish.conf.example` | Publishes `site/` to the `gh-pages` branch of `marlonbarrios/ai-research-atlas-daily`; optional overrides |
@@ -118,4 +129,4 @@ Edit `topics.json`, then run `python3 build_graph.py` to retag the latest snapsh
 
 - Tagging is keyword-based and deliberately transparent; papers that miss every topic fall back to **Other**.
 - The About page is in the top bar and sidebar in every mode (online at <https://marlonbarrios.github.io/ai-research-atlas-daily/about.html>, locally at `site/about.html`).
-- The site is static and has no trackers or external scripts. Only arXiv (for paper metadata/PDFs) and your chosen hosting provider are contacted.
+- The site is static and has no trackers or external scripts. The only network calls are to arXiv (paper metadata and PDFs), your chosen hosting provider, and — only when you open the Ollama panel — an Ollama server on your own computer.

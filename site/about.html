@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>About · AI Research Atlas</title>
-<meta name="description" content="What AI Research Atlas is, how the daily arXiv pipeline works, and how to use the network, trends, snapshots and PDF downloads.">
+<meta name="description" content="What AI Research Atlas is, how the daily arXiv pipeline works, and how to use the network, trends, snapshots, local Ollama summaries and chat, and PDF downloads.">
 <script>
   /* Apply the saved (or system) color theme before first paint. */
   (function () {
@@ -446,7 +446,7 @@
     <section id="overview" style="padding-top: 46px;">
       <span class="eyebrow"><i></i>About this project</span>
       <h1>A living map of <span class="grad">AI research</span>, refreshed every morning.</h1>
-      <p class="lede">AI Research Atlas turns the newest arXiv papers in AI and machine learning into an interactive network. Each day it fetches recent papers across six categories, tags them by topic, and arranges them as a map you can explore, filter, search, compare over time, and download as PDFs.</p>
+      <p class="lede">AI Research Atlas turns the newest arXiv papers in AI and machine learning into an interactive network. Each day it fetches recent papers across six categories, tags them by topic, and arranges them as a map you can explore, filter, search, compare over time, download as PDFs, and discuss with a local Ollama model.</p>
       <div class="hero-actions">
         <a class="btn primary" href="index.html">Open the Atlas <span aria-hidden="true">→</span></a>
         <a class="btn" href="#using">How to use it</a>
@@ -493,7 +493,7 @@
       <div class="section-head">
         <div class="section-kicker">Under the hood</div>
         <h2 id="how-title">How it works: from arXiv to your screen</h2>
-        <p>The whole pipeline is plain Python using only the standard library, so there is nothing to install. A daily refresh runs the first two steps automatically; the local server adds PDF saving and download statistics.</p>
+        <p>The whole pipeline is plain Python using only the standard library, so there is nothing to install. A daily refresh runs the first steps automatically; the local server adds PDF saving, download statistics, and an Ollama proxy for local AI summaries and chat.</p>
       </div>
 
       <div class="pipeline">
@@ -551,7 +551,7 @@
           <div class="step-num" aria-hidden="true">05</div>
           <div>
             <div class="step-head"><h3>Refresh automatically every morning</h3><span class="step-file">refresh.sh</span><span class="step-file">logs/refresh.log</span></div>
-            <p>A GitHub Actions workflow (<code>.github/workflows/daily.yml</code>) runs <code>fetch_arxiv.py</code> and then <code>build_graph.py</code> on GitHub's servers every day at <strong>06:00 America/New_York</strong>, and publishes the rebuilt <code>site/</code> to the <code>gh-pages</code> branch of <code>marlonbarrios/ai-research-atlas-daily</code>, served at <code>https://marlonbarrios.github.io/ai-research-atlas-daily/</code>. It keeps updating even when the author's laptop is asleep or offline. The same pipeline can be run locally through <code>refresh.sh</code> (fetch → build → <code>publish.sh</code>), which logs each run to <code>logs/refresh.log</code>. Older day snapshots are never deleted. If fetching fails, the previous site stays intact; if publishing fails, the local site is still rebuilt.</p>
+            <p>A GitHub Actions workflow (<code>.github/workflows/daily.yml</code>) runs <code>fetch_arxiv.py</code> and then <code>build_graph.py</code> on GitHub's servers every day at <strong>06:00 America/New_York</strong>, and publishes the rebuilt <code>site/</code> to the <code>gh-pages</code> branch of <code>marlonbarrios/ai-research-atlas-daily</code>, served at <code>https://marlonbarrios.github.io/ai-research-atlas-daily/</code>. It also rebuilds and publishes whenever site source files are pushed to <code>mondrian</code>. The hosted site keeps updating even when the author's laptop is asleep or offline. The same pipeline can be run locally through <code>refresh.sh</code> (fetch → build → <code>publish.sh</code>), which logs each run to <code>logs/refresh.log</code>. Older day snapshots are never deleted. If fetching fails, the previous site stays intact; if publishing fails, the local site is still rebuilt.</p>
           </div>
         </div>
 
@@ -563,6 +563,15 @@
             <p>From the saved PDFs the server computes total files and size, the <strong>most downloaded category</strong> and the <strong>most downloaded topic</strong> — shown in the sidebar and in the Trends panel. Without the server (online or local files), the exact same interactive site works and PDF links simply open arXiv.</p>
           </div>
         </div>
+
+        <div class="step">
+          <div class="step-num" aria-hidden="true">07</div>
+          <div>
+            <div class="step-head"><h3>Summarize and chat with a local Ollama model</h3><span class="step-file">template.html</span><span class="step-file">serve.py</span></div>
+            <p>The top-bar <strong>Ollama</strong> button opens a panel that connects to an Ollama server on your own computer and lists its installed models. Pick a model and a context — one selected paper, several ticked papers, the papers shown by the current filters, or the whole snapshot — then press <strong>Summarize</strong> or ask a question. Replies stream as the model writes them, <strong>Stop</strong> cancels generation, and long contexts are trimmed with a note saying how many papers fit.</p>
+            <p>With <code>./serve.sh</code>, the local server proxies <code>/api/ollama/tags</code> and <code>/api/ollama/chat</code> to Ollama (default <code>http://127.0.0.1:11434</code>, override with <code>OLLAMA_HOST</code>), which avoids browser CORS restrictions. On the static site the page calls the Ollama URL directly, so Ollama must allow the site origin via <code>OLLAMA_ORIGINS</code>. Paper metadata, abstracts and your questions go only to your Ollama server.</p>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -571,7 +580,7 @@
       <div class="section-head">
         <div class="section-kicker">User guide</div>
         <h2 id="using-title">How to use the Atlas</h2>
-        <p>The Atlas is designed to be used <b>online (served)</b>, <b>locally with the built-in server</b>, or <b>directly from local files</b>. The interactive network is the same in every mode; only PDF saving needs the local server.</p>
+        <p>The Atlas is designed to be used <b>online (served)</b>, <b>locally with the built-in server</b>, or <b>directly from local files</b>. The interactive network is the same in every mode; only PDF saving and the easiest Ollama connection need the local server.</p>
       </div>
 
       <div class="modes-grid" aria-label="Ways to use the Atlas">
@@ -579,22 +588,22 @@
           <span class="mode-tag">Online · served</span>
           <h3>Open the hosted site</h3>
           <p>Open the Atlas URL in any browser. The network, filters, search, trends, Snapshot dropdown, day pages, themes and this About page all work from the static site.</p>
-          <p class="mode-best"><b>PDF buttons</b> open arXiv in a new tab. Saving into <code>downloads/</code> needs the local server below.</p>
+          <p class="mode-best"><b>PDF buttons</b> open arXiv in a new tab. Saving into <code>downloads/</code> needs the local server below. <b>Ollama</b> works by calling <code>http://localhost:11434</code> directly if your local Ollama allows this origin (set <code>OLLAMA_ORIGINS</code>); <code>./serve.sh</code> avoids that setup.</p>
         </div>
         <div class="mode-card">
           <span class="mode-tag">Local · served</span>
           <h3>Run <code>./serve.sh</code></h3>
-          <p>Start the bundled local server and open <code>http://localhost:8000</code>. Everything works as online, plus the server can save PDFs into <code>downloads/</code> and compute the most downloaded category and topic.</p>
-          <p class="mode-best"><b>Best for:</b> everyday use, PDF saving, and download statistics. Works offline for the site itself.</p>
+          <p>Start the bundled local server and open <code>http://localhost:8000</code>. Everything works as online, plus the server can save PDFs into <code>downloads/</code>, compute the most downloaded category and topic, and proxy Ollama for summaries and chat.</p>
+          <p class="mode-best"><b>Best for:</b> everyday use, PDF saving, download statistics, and local Ollama with no CORS setup. Works offline for the site itself.</p>
         </div>
         <div class="mode-card">
           <span class="mode-tag alt">Local · files</span>
           <h3>Open <code>site/index.html</code></h3>
           <p>Double-click the generated page (or any page in <code>site/days/</code>) with no server. Snapshot data is inlined, so the map, filters, details, trends and themes work straight from disk.</p>
-          <p class="mode-best"><b>Snapshot dropdown:</b> choosing another day opens that day's standalone page. <b>PDF buttons</b> open arXiv.</p>
+          <p class="mode-best"><b>Snapshot dropdown:</b> choosing another day opens that day's standalone page. <b>PDF buttons</b> open arXiv. The <b>Ollama</b> panel can call the URL in its connection box, but browsers often block <code>file://</code> requests — use <code>./serve.sh</code> for reliable access.</p>
         </div>
       </div>
-      <p class="modes-note"><b>The one difference:</b> saving PDFs into a folder on your computer is only available in <b>local · served</b> mode (<code>./serve.sh</code>). On the online site and when opening files directly, the network is fully interactive and PDF/arXiv buttons open the paper on arXiv instead.</p>
+      <p class="modes-note"><b>The two mode-specific extras:</b> saving PDFs into a folder and the Ollama proxy are only available in <b>local · served</b> mode (<code>./serve.sh</code>). On the online site and when opening files directly, the network is fully interactive, PDF/arXiv buttons open the paper on arXiv, and the Ollama panel can still call your Ollama server directly if it allows the page's origin.</p>
 
       <div class="feature-grid">
         <div class="card feature">
@@ -669,6 +678,13 @@
         </div>
 
         <div class="card feature">
+          <div class="f-ico" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"></path><path d="M19 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"></path></svg></div>
+          <h3>Summaries &amp; chat with local Ollama</h3>
+          <p>Press <b>Ollama</b> in the top bar to connect to Ollama on your computer and pick any installed model. Choose the context — <b>Selected papers</b> (tick one or many in the picker), papers <b>shown by filters</b>, or the <b>whole snapshot</b> — then press <b>Summarize</b> or type a question. Inside a paper's details, <b>Summarize with Ollama</b> and <b>Ask about this paper</b> jump straight to a one-paper thread.</p>
+          <p>Replies stream in as the model writes, <b>Stop</b> cancels generation, and <b>Clear</b> starts a fresh thread. Long contexts are trimmed so a note can say how many papers fit. With <code>./serve.sh</code> the local server proxies Ollama, so no CORS setup is needed; on the static site Ollama must allow the page origin (<code>OLLAMA_ORIGINS</code>). Everything is sent only to your own Ollama server.</p>
+        </div>
+
+        <div class="card feature">
           <div class="f-ico" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.2 8.2 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"></path></svg></div>
           <h3>Light and dark themes</h3>
           <p>Use the <b>Light / Dark</b> button in the top bar to switch themes. Topic colors are adjusted automatically so dots, topic pills, links and text keep their contrast on both backgrounds. Your choice is saved in the browser and restored next time.</p>
@@ -689,6 +705,7 @@
           <li data-n="3"><b>Click a paper dot</b> to read its abstract, follow the DOI or arXiv link, and check related papers.</li>
           <li data-n="4"><b>Open Trends</b> to see topic momentum, strongest topic pairs and the distribution of publication dates.</li>
           <li data-n="5"><b>Try the filters</b>: narrow by category or search, then reset. With <code>./serve.sh</code>, save the shown papers as PDFs.</li>
+          <li data-n="6"><b>Ask a local model</b>: with Ollama running, open <b>Ollama</b>, pick a model and press <b>Summarize</b>; then ask a follow-up question.</li>
         </ol>
       </div>
     </section>
@@ -704,8 +721,12 @@
       <div class="run-grid">
         <div class="code-card">
           <div class="code-head"><span>Everyday commands</span><span>shell</span></div>
-<pre><span class="c"># Serve locally with PDF saving + stats at http://localhost:8000</span>
+<pre><span class="c"># Serve locally with PDF saving, stats and the Ollama proxy (http://localhost:8000)</span>
 <span class="p">$</span> ./serve.sh
+
+<span class="c"># Local AI summaries/chat: keep Ollama running (the app or `ollama serve`)</span>
+<span class="p">$</span> ollama pull qwen3.5:4b
+<span class="p">$</span> OLLAMA_HOST=http://127.0.0.1:11434 ./serve.sh
 
 <span class="c"># Fetch new papers, rebuild the site and publish online (when configured)</span>
 <span class="p">$</span> ./refresh.sh
@@ -742,6 +763,10 @@
       </div>
 
       <div class="run-note">
+        <strong>Ollama:</strong> install Ollama and pull at least one model (for example <code>ollama pull qwen3.5:4b</code>). Keep Ollama running (the desktop app or <code>ollama serve</code>), start the Atlas with <code>./serve.sh</code>, open the <strong>Ollama</strong> panel and press <strong>Connect</strong>. Set <code>OLLAMA_HOST</code> if Ollama listens elsewhere; <code>ATLAS_OLLAMA_TIMEOUT</code> (default 900 seconds) caps a streaming request. For the hosted site, add <code>https://marlonbarrios.github.io</code> to <code>OLLAMA_ORIGINS</code> before starting Ollama.
+      </div>
+
+      <div class="run-note">
         <strong>Customizing:</strong> edit <code>topics.json</code> to change topic names, colors or keywords (the file also sets <code>title_weight</code>, <code>abstract_weight</code>, <code>min_score</code> and <code>max_tags_per_paper</code>), then run <code>build_graph.py</code> to retag the latest snapshot instantly. Edit <code>config.json</code> to change category queries, limits, API page size, delay or retries.
       </div>
     </section>
@@ -757,9 +782,9 @@
         <div class="file-item"><code>topics.json</code><span>Topic names, colors and keyword lists; tagging weights and thresholds.</span></div>
         <div class="file-item"><code>fetch_arxiv.py</code><span>Fetches recent papers and writes <code>data/raw/papers-&lt;date&gt;.json</code> and <code>latest.json</code>.</span></div>
         <div class="file-item"><code>build_graph.py</code><span>Tags papers, builds graph snapshots, manifest, day pages and the latest index page.</span></div>
-        <div class="file-item"><code>template.html</code><span>App shell with styles and JavaScript (force-graph network, filters, trends, downloads, themes).</span></div>
+        <div class="file-item"><code>template.html</code><span>App shell with styles and JavaScript (force-graph network, filters, trends, downloads, themes, Ollama summaries and chat).</span></div>
         <div class="file-item"><code>about.html</code><span>This page; copied to <code>site/about.html</code> on every build.</span></div>
-        <div class="file-item"><code>serve.py</code> · <code>serve.sh</code><span>Local web server with static site plus the <code>/api/*</code> download endpoints.</span></div>
+        <div class="file-item"><code>serve.py</code> · <code>serve.sh</code><span>Local web server with static site plus the <code>/api/*</code> download endpoints and the <code>/api/ollama/*</code> proxy.</span></div>
         <div class="file-item"><code>download_pdfs.py</code><span>PDF downloader, ledger and statistics; also usable from the command line.</span></div>
         <div class="file-item"><code>refresh.sh</code><span>Daily wrapper: fetch + rebuild, logging to <code>logs/refresh.log</code>.</span></div>
         <div class="file-item"><code>site/</code><span>Generated output: <code>index.html</code>, <code>about.html</code>, <code>days/&lt;date&gt;.html</code>, <code>data/manifest.json</code>, <code>data/days/*.json</code>, <code>data/latest.json</code>, bundled <code>lib/force-graph.min.js</code>.</span></div>
@@ -781,7 +806,8 @@
         <div class="note-card"><b>Snapshot counts vary</b><span>arXiv publishing rates differ by weekday and category; a snapshot holds up to the category limits, minus duplicates merged across categories.</span></div>
         <div class="note-card"><b>What “most downloaded” means</b><span>Each PDF in <code>downloads/</code> counts once for every category and topic of its paper. The most downloaded category and topic are the ones with the highest counts; a paper with two topics counts toward both.</span></div>
         <div class="note-card"><b>Dates and timezone</b><span>The Atlas started on December 19, 2026. Snapshots are dated by local day, and the daily refresh runs at 06:00 America/New_York. Publication dates come from arXiv and usually trail the snapshot by a day or two.</span></div>
-        <div class="note-card"><b>Private and offline-friendly</b><span>There are no accounts, trackers or external scripts. The graph library is bundled locally; the only network calls are to arXiv (for fetching and for PDFs/links).</span></div>
+        <div class="note-card"><b>Ollama is optional</b><span>The Atlas does not bundle an AI model. To summarize or chat, Ollama must be installed and running on your computer with at least one pulled model (for example <code>ollama pull qwen3.5:4b</code>). <code>./serve.sh</code> proxies to <code>http://127.0.0.1:11434</code> by default; set <code>OLLAMA_HOST</code> for another address. When the page is hosted online, the panel calls Ollama directly, so add the site's origin to <code>OLLAMA_ORIGINS</code>.</span></div>
+        <div class="note-card"><b>Private and offline-friendly</b><span>There are no accounts, trackers or external scripts. The graph library is bundled locally; the only network calls are to arXiv (for fetching and for PDFs/links), your hosting provider, and — only when you open the Ollama panel — the Ollama server on your own computer.</span></div>
       </div>
     </section>
 

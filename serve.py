@@ -7,6 +7,12 @@ Serves the generated site/ folder and adds a small JSON API used by the page:
     GET  /api/stats                  -> download counts per category / topic
     POST /api/download {ids:[...]}   -> start a background PDF download job
     GET  /api/download/status?id=... -> job progress / result
+    GET  /api/ollama/tags            -> proxy to Ollama {OLLAMA_HOST}/api/tags
+    POST /api/ollama/chat            -> proxy to Ollama {OLLAMA_HOST}/api/chat (streams NDJSON)
+
+The Ollama proxy lets the page talk to a model running locally on the same
+computer without browser CORS or mixed-content restrictions. Set OLLAMA_HOST
+(default http://127.0.0.1:11434) to point it at another Ollama instance.
 
 Run it through ./serve.sh (PORT defaults to 8000, HOST to 127.0.0.1).
 """
@@ -17,6 +23,8 @@ import json
 import os
 import sys
 import threading
+import urllib.error
+import urllib.request
 import uuid
 from datetime import datetime
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -32,8 +40,18 @@ PORT = int(os.environ.get("PORT", "8000"))
 WORKERS = int(os.environ.get("ATLAS_WORKERS", "3"))
 MAX_IDS = 400
 MAX_BODY = 256 * 1024
+MAX_AI_BODY = 4 * 1024 * 1024
 MAX_JOBS = 80
 MAX_FAILED_REPORTED = 60
+OLLAMA_CHAT_TIMEOUT = float(os.environ.get("ATLAS_OLLAMA_TIMEOUT", "900"))
+
+
+def ollama_host() -> str:
+    """Base URL of the local Ollama server (OLLAMA_HOST, default 127.0.0.1:11434)."""
+    host = (os.environ.get("OLLAMA_HOST") or "http://127.0.0.1:11434").strip()
+    if not host.startswith(("http://", "https://")):
+        host = "http://" + host
+    return host.rstrip("/")
 
 JOBS: dict[str, dict] = {}
 JOB_ORDER: list[str] = []
@@ -202,6 +220,99 @@ class AtlasHandler(SimpleHTTPRequestHandler):
         job = start_job(ids)
         self._json(200, {"ok": True, "job": job["id"], "total": job["total"]})
 
+    # ---------- Ollama proxy (local AI summaries & chat) ----------
+
+    def _read_body(self, max_bytes: int) -> bytes | None:
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            length = 0
+        if length <= 0:
+            self._json(400, {"ok": False, "error": "missing JSON body"})
+            return None
+        if length > max_bytes:
+            self._json(413, {"ok": False, "error": "request body is too large"})
+            return None
+        try:
+            return self.rfile.read(length)
+        except Exception:
+            self._json(400, {"ok": False, "error": "could not read request body"})
+            return None
+
+    def _api_ollama_tags(self) -> None:
+        base = ollama_host()
+        req = urllib.request.Request(base + "/api/tags", headers={"Accept": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=8) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            models = data.get("models") if isinstance(data, dict) else []
+            self._json(200, {"ok": True, "host": base, "models": models if isinstance(models, list) else []})
+        except urllib.error.HTTPError as exc:
+            detail = ""
+            try:
+                detail = exc.read().decode("utf-8", "replace")[:300]
+            except Exception:
+                pass
+            self._json(502, {"ok": False, "host": base, "error": f"Ollama at {base} returned HTTP {exc.code}" + (f": {detail}" if detail else "")})
+        except Exception as exc:  # noqa: BLE001 - network errors become a readable JSON error
+            self._json(502, {"ok": False, "host": base, "error": f"Could not reach Ollama at {base}: {exc}"})
+
+    def _api_ollama_chat(self) -> None:
+        body = self._read_body(MAX_AI_BODY)
+        if body is None:
+            return
+        try:
+            payload = json.loads(body.decode("utf-8"))
+        except Exception:
+            self._json(400, {"ok": False, "error": "invalid JSON body"})
+            return
+        if not isinstance(payload, dict) or not payload.get("model") or not isinstance(payload.get("messages"), list):
+            self._json(400, {"ok": False, "error": 'body must be {"model": "...", "messages": [...]}'})
+            return
+        base = ollama_host()
+        req = urllib.request.Request(
+            base + "/api/chat",
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json", "Accept": "application/x-ndjson"},
+            method="POST",
+        )
+        try:
+            resp = urllib.request.urlopen(req, timeout=OLLAMA_CHAT_TIMEOUT)
+        except urllib.error.HTTPError as exc:
+            detail = ""
+            try:
+                detail = exc.read().decode("utf-8", "replace")[:600]
+            except Exception:
+                pass
+            self._json(502, {"ok": False, "host": base, "error": f"Ollama returned HTTP {exc.code}" + (f": {detail}" if detail else "")})
+            return
+        except Exception as exc:  # noqa: BLE001
+            self._json(502, {"ok": False, "host": base, "error": f"Could not reach Ollama at {base}: {exc}"})
+            return
+        # Stream Ollama's NDJSON response straight through to the browser.
+        try:
+            self.send_response(200)
+            self.send_header("Content-Type", resp.headers.get("Content-Type") or "application/x-ndjson")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Accel-Buffering", "no")
+            self.end_headers()
+            # read1 returns as soon as any bytes arrive instead of waiting for
+            # a full buffer, so generated tokens reach the browser immediately.
+            read_chunk = getattr(resp, "read1", resp.read)
+            while True:
+                chunk = read_chunk(4096)
+                if not chunk:
+                    break
+                self.wfile.write(chunk)
+                self.wfile.flush()
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+        finally:
+            try:
+                resp.close()
+            except Exception:
+                pass
+
     # ---------- HTTP verbs ----------
 
     def do_GET(self):
@@ -214,6 +325,9 @@ class AtlasHandler(SimpleHTTPRequestHandler):
             return
         if parsed.path == "/api/download/status":
             self._api_status(parsed)
+            return
+        if parsed.path == "/api/ollama/tags":
+            self._api_ollama_tags()
             return
         if parsed.path.startswith("/api/"):
             self._json(404, {"ok": False, "error": "unknown API endpoint"})
@@ -234,6 +348,9 @@ class AtlasHandler(SimpleHTTPRequestHandler):
         parsed = urlparse(self.path)
         if parsed.path == "/api/download":
             self._api_download_start()
+            return
+        if parsed.path == "/api/ollama/chat":
+            self._api_ollama_chat()
             return
         if parsed.path.startswith("/api/"):
             self._json(404, {"ok": False, "error": "unknown API endpoint"})
@@ -258,7 +375,8 @@ def main() -> int:
         return 1
     print(f"AI Research Atlas → http://localhost:{PORT}", flush=True)
     print(f"  serving {SITE_DIR}", flush=True)
-    print(f"  PDF downloads → {download_pdfs.DOWNLOADS_DIR}  (Ctrl-C to stop)", flush=True)
+    print(f"  PDF downloads → {download_pdfs.DOWNLOADS_DIR}", flush=True)
+    print(f"  Ollama proxy  → {ollama_host()}  (Ctrl-C to stop)", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

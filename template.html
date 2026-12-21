@@ -375,6 +375,54 @@
   .started-note { display: flex; align-items: center; gap: 7px; margin: 2px 2px 0; font-size: 10.5px; color: var(--faint); }
   .started-note i { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); display: inline-block; flex: 0 0 auto; }
 
+  /* ---------- Ollama summaries & chat ---------- */
+  .ai-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--faint); display: inline-block; flex: 0 0 auto; }
+  .ai-dot.on { background: #22c55e; box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.18); }
+  .ai-dot.busy { background: #f59e0b; animation: ai-pulse 1s ease-in-out infinite; }
+  .ai-dot.err { background: #ef4444; }
+  @keyframes ai-pulse { 50% { opacity: 0.35; } }
+  .ai-status-row { display: flex; align-items: center; gap: 7px; font-size: 11.5px; line-height: 1.5; color: var(--muted); margin: 0 0 12px; }
+  .ai-box { border: 1px solid var(--border-soft); border-radius: 10px; background: var(--note-bg); padding: 10px 11px; margin-top: 10px; }
+  .ai-box h3 { margin: 0 0 7px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--faint); }
+  .ai-input, .ai-select, .ai-textarea {
+    width: 100%; box-sizing: border-box;
+    padding: 8px 10px; border-radius: 9px;
+    border: 1px solid var(--border); background: var(--control-bg); color: var(--text);
+    font: 12.5px/1.45 var(--font); outline: none;
+  }
+  .ai-input:focus, .ai-select:focus, .ai-textarea:focus { border-color: var(--accent-border); }
+  .ai-textarea { resize: vertical; min-height: 62px; max-height: 220px; }
+  .ai-row { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; margin-top: 7px; }
+  .ai-row .btn { padding: 7px 11px; font-size: 12px; }
+  .ai-row .ai-select { flex: 1 1 150px; width: auto; min-width: 0; }
+  .ai-note { margin: 7px 0 0; font-size: 11px; line-height: 1.55; color: var(--faint); }
+  .ai-note code { font-family: var(--mono); font-size: 10.5px; }
+  .ai-note a { color: var(--accent-ink); }
+  .ai-err { margin: 8px 0 0; padding: 8px 10px; border-radius: 9px; border: 1px solid rgba(239, 68, 68, 0.35); background: rgba(239, 68, 68, 0.08); font-size: 11.5px; line-height: 1.55; color: var(--text-soft); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .ai-picker { margin-top: 7px; border: 1px solid var(--border-soft); border-radius: 10px; overflow: hidden; background: var(--item-bg); }
+  .ai-pick-list { max-height: 168px; overflow-y: auto; padding: 3px; }
+  .ai-pick-row { display: flex; gap: 7px; align-items: flex-start; padding: 5px 7px; border-radius: 7px; cursor: pointer; font-size: 11.5px; line-height: 1.4; color: var(--text-soft); }
+  .ai-pick-row:hover { background: var(--accent-soft); }
+  .ai-pick-row input { margin-top: 2px; accent-color: var(--accent); flex: 0 0 auto; }
+  .ai-pick-row .ai-pick-id { display: block; margin-top: 1px; font-family: var(--mono); font-size: 10px; line-height: 1.45; color: var(--faint); overflow-wrap: anywhere; }
+  .ai-pick-empty { padding: 8px; font-size: 11.5px; color: var(--faint); }
+  .ai-messages { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+  .ai-empty { font-size: 12px; line-height: 1.6; color: var(--faint); padding: 10px 2px; }
+  .ai-msg { border-radius: 11px; padding: 9px 11px; font-size: 12.5px; line-height: 1.62; overflow-wrap: anywhere; border: 1px solid var(--border-soft); }
+  .ai-msg .ai-role { display: block; margin-bottom: 3px; font-size: 9.5px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--faint); }
+  .ai-msg .ai-text { white-space: pre-wrap; }
+  .ai-msg .ai-text code { font-family: var(--mono); font-size: 11px; background: var(--note-bg); padding: 0 3px; border-radius: 4px; }
+  .ai-msg.user { background: var(--accent-soft); border-color: var(--accent-border); color: var(--text); }
+  .ai-msg.assistant { background: var(--note-bg); color: var(--text-body); }
+  .ai-msg.system { border-style: dashed; background: transparent; color: var(--faint); font-size: 11.5px; padding: 6px 10px; }
+  .ai-msg.error { border-color: rgba(239, 68, 68, 0.35); background: rgba(239, 68, 68, 0.07); }
+  .ai-cursor { display: inline-block; width: 7px; height: 12px; margin-left: 2px; vertical-align: -1px; background: var(--accent); animation: ai-blink 1s steps(2) infinite; }
+  @keyframes ai-blink { 50% { opacity: 0; } }
+  .ai-compose { margin-top: 12px; }
+  .ai-compose .ai-row { margin-top: 8px; }
+  .ai-ctx-line { font-size: 11px; line-height: 1.55; color: var(--faint); margin-top: 7px; }
+  .ai-ctx-line b { color: var(--text-soft); font-weight: 600; }
+
   /* ---------- stage ---------- */
   #stage { flex: 1 1 auto; min-width: 0; position: relative; overflow: hidden; }
   #graph { position: absolute; inset: 0; }
@@ -444,8 +492,8 @@
   .tt-up { color: var(--up-text); font-weight: 700; }
   .tt-down { color: var(--down-text); font-weight: 700; }
 
-  /* ---------- details + trends drawers ---------- */
-  #details, #trends {
+  /* ---------- details + trends + Ollama drawers ---------- */
+  #details, #trends, #ai {
     flex: 0 0 392px; width: 392px; max-width: 42vw;
     display: flex; flex-direction: column; min-height: 0;
     position: relative;
@@ -455,20 +503,21 @@
     z-index: 25;
     box-shadow: var(--details-shadow);
   }
-  #details-close, #trends-close {
+  #details-close, #trends-close, #ai-close {
     position: absolute; top: 12px; right: 12px; z-index: 2;
     width: 30px; height: 30px; border-radius: 50%;
     border: 1px solid var(--border); background: var(--control-solid);
     color: var(--overlay-text); font-size: 18px; line-height: 1; cursor: pointer;
     display: grid; place-items: center;
   }
-  #details-close:hover, #trends-close:hover { border-color: var(--accent-border); color: var(--text-strong); }
+  #details-close:hover, #trends-close:hover, #ai-close:hover { border-color: var(--accent-border); color: var(--text-strong); }
   #details-body { flex: 1 1 auto; overflow-y: auto; padding: 44px 20px 38px; }
   #trends-body { flex: 1 1 auto; overflow-y: auto; padding: 18px 20px 38px; }
+  #ai-body { flex: 1 1 auto; overflow-y: auto; padding: 18px 20px 34px; }
   .kicker { display: flex; align-items: center; gap: 7px; font-size: 10.5px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
   .kicker-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
-  #details h2, #trends h2 { margin: 9px 0 11px; font-size: 18.5px; line-height: 1.32; font-weight: 680; letter-spacing: -0.012em; color: var(--text-strong); }
-  #trends h2 { margin: 7px 30px 8px 0; }
+  #details h2, #trends h2, #ai h2 { margin: 9px 0 11px; font-size: 18.5px; line-height: 1.32; font-weight: 680; letter-spacing: -0.012em; color: var(--text-strong); }
+  #trends h2, #ai h2 { margin: 7px 30px 8px 0; }
   .pill-row { display: flex; flex-wrap: wrap; gap: 6px; }
   .pill {
     display: inline-flex; align-items: center; gap: 6px;
@@ -599,14 +648,14 @@
 
   /* ---------- responsive ---------- */
   @media (max-width: 1240px) {
-    #details, #trends { position: absolute; top: 0; right: 0; bottom: 0; width: min(400px, 100%); max-width: 100%; box-shadow: var(--details-shadow-mobile); }
+    #details, #trends, #ai { position: absolute; top: 0; right: 0; bottom: 0; width: min(400px, 100%); max-width: 100%; box-shadow: var(--details-shadow-mobile); }
   }
   @media (max-width: 1020px) {
     .brand-text p { display: none; }
     .day-picker > span { display: none; }
     #day-select { max-width: 250px; }
-    #about-link .btn-label, #repo-link .btn-label { display: none; }
-    #about-link, #repo-link { width: 36px; padding: 0; }
+    #about-link .btn-label, #repo-link .btn-label, #ai-toggle .btn-label { display: none; }
+    #about-link, #repo-link, #ai-toggle { width: 36px; padding: 0; }
   }
   @media (max-width: 900px) {
     #topbar { gap: 10px; padding: 0 10px; height: 56px; }
@@ -643,13 +692,13 @@
     .legend { left: 9px; bottom: 9px; }
     .stat-grid { grid-template-columns: repeat(3, 1fr); }
     #details-body { padding: 44px 16px 34px; }
-    #trends-body { padding: 16px 16px 34px; }
-    #details h2, #trends h2 { font-size: 17px; }
+    #trends-body, #ai-body { padding: 16px 16px 34px; }
+    #details h2, #trends h2, #ai h2 { font-size: 17px; }
   }
   @media (max-width: 600px) {
     .brand-text { display: none; }
-    #trends-toggle .btn-label, #filters-toggle .btn-label { display: none; }
-    #trends-toggle, #filters-toggle, #theme-toggle { width: 36px; padding: 0; }
+    #trends-toggle .btn-label, #filters-toggle .btn-label, #ai-toggle .btn-label { display: none; }
+    #trends-toggle, #filters-toggle, #theme-toggle, #ai-toggle { width: 36px; padding: 0; }
     #day-select { width: 128px; max-width: 128px; padding: 0 22px 0 8px; font-size: 11.5px; }
   }
   @media (prefers-reduced-motion: reduce) {
@@ -681,6 +730,10 @@
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.6"></circle><path d="M12 11v5"></path><path d="M12 7.6h.01"></path></svg>
         <span class="btn-label">About</span>
       </a>
+      <button id="ai-toggle" class="top-btn" type="button" aria-label="Open Ollama summaries and chat" aria-expanded="false" title="Ollama — summarize or chat about papers with a local model">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"></path><path d="M19 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"></path></svg>
+        <span class="btn-label">Ollama</span><i id="ai-dot" class="ai-dot" aria-hidden="true"></i>
+      </button>
       <button id="trends-toggle" class="top-btn" type="button" aria-label="Open trends and relevance panel" aria-expanded="false" title="Trends &amp; relevance from the archive">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 17 9 11 13 15 21 7"></polyline><polyline points="15 7 21 7 21 13"></polyline></svg>
         <span class="btn-label">Trends</span>
@@ -771,6 +824,11 @@
       <button id="trends-close" type="button" aria-label="Close trends">×</button>
       <div id="trends-body"></div>
     </aside>
+
+    <aside id="ai" class="hidden" aria-label="Ollama summaries and chat">
+      <button id="ai-close" type="button" aria-label="Close Ollama panel">×</button>
+      <div id="ai-body"></div>
+    </aside>
   </div>
 </div>
 <div id="backdrop"></div>
@@ -793,6 +851,7 @@
     trends: $('trends'), trendsBody: $('trends-body'), trendsClose: $('trends-close'), trendsToggle: $('trends-toggle'),
     themeToggle: $('theme-toggle'), legendLensUp: $('legend-lens-up'), legendLensOld: $('legend-lens-old'),
     dlNote: $('dl-note'), dlBatch: $('dl-batch'), dlProgress: $('dl-progress'), dlProgressBar: $('dl-progress-bar'), dlStats: $('dl-stats'),
+    ai: $('ai'), aiBody: $('ai-body'), aiClose: $('ai-close'), aiToggle: $('ai-toggle'), aiDot: $('ai-dot'),
     search: $('search'), daySelect: $('day-select'), tagList: $('tag-list'), catList: $('cat-list'),
     statsNote: $('stats-note'), statPapers: $('stat-papers'), statTopics: $('stat-topics'), statLinks: $('stat-links'),
     reset: $('reset'), emptyReset: $('empty-reset'), tagsAll: $('tags-all'), tagsNone: $('tags-none'),
@@ -809,7 +868,12 @@
     renderScale: 1, pendingFit: false, focusCache: null, loadedFrom: 'inline', toastTimer: 0,
     tagBoxes: null, collisionZoom: 0.8, gravity: 0.003,
     trendLens: false, onlyPair: null, momentumCache: null, newestPubDate: '', newestPubMs: 0,
-    dl: { api: null, checking: true, batch: null, stats: null, single: new Map() }
+    dl: { api: null, checking: true, batch: null, stats: null, single: new Map() },
+    ai: {
+      status: 'idle', base: '', model: '', models: [], error: '', scope: 'shown', scopeKey: '',
+      picked: new Set(), pickFilter: '', messages: [], threadSig: '', busy: false, abort: null,
+      pending: null, runId: 0, els: null
+    }
   };
 
   /* ---------------- small utilities ---------------- */
@@ -1271,6 +1335,7 @@
     renderSidebar();
     graph.graphData({ nodes: nodes, links: links });
     applyFilters();
+    aiOnNewData();
     updateLegendLens();
     if (data.date) els.daySelect.value = data.date;
   }
@@ -1420,6 +1485,7 @@
     updateSidebarState();
     updateStatus();
     els.empty.classList.toggle('hidden', shown > 0);
+    updateAiUI();
   }
 
   function updateStatus() {
@@ -1561,6 +1627,7 @@
     var node = state.byId.get(id);
     if (!node) return;
     closeTrends();
+    closeAi();
     state.selectedId = id;
     state.focusCache = null;
     renderDetails();
@@ -1670,6 +1737,16 @@
     if (state.dl.single.has(p.arxiv_id)) dlBtn.disabled = true;
     dlBtn.addEventListener('click', function () { downloadSingle(p, dlBtn); });
     actions.appendChild(dlBtn);
+    var aiSumBtn = el('button', 'btn', 'Summarize with Ollama');
+    aiSumBtn.type = 'button';
+    aiSumBtn.title = 'Open the Ollama panel and summarize this paper with a local model';
+    aiSumBtn.addEventListener('click', function () { openAiForPaper(p, 'summary'); });
+    actions.appendChild(aiSumBtn);
+    var aiChatBtn = el('button', 'btn', 'Ask about this paper');
+    aiChatBtn.type = 'button';
+    aiChatBtn.title = 'Open the Ollama panel to chat about this paper';
+    aiChatBtn.addEventListener('click', function () { openAiForPaper(p, 'chat'); });
+    actions.appendChild(aiChatBtn);
     body.appendChild(actions);
 
     var authors = p.authors || [];
@@ -1910,6 +1987,7 @@
   }
   function openTrends() {
     clearSelection();
+    closeAi();
     els.app.classList.remove('sidebar-open');
     els.trends.classList.remove('hidden');
     els.trendsToggle.classList.add('active');
@@ -2261,6 +2339,7 @@
       : state.dl.api
         ? 'Saves PDFs into the downloads/ folder next to the site. Existing files are skipped.'
         : 'Saving PDFs into downloads/ needs the local server: run ./serve.sh. Without it, Download PDF opens arXiv in a new tab.';
+    updateAiUI();
   }
 
   async function startDownloadJob(ids) {
@@ -2640,8 +2719,864 @@
       '<div class="tt-hint">arXiv:' + escapeHtml(node.arxiv_id) + ' · click for details and DOI links</div></div>';
   }
 
+  /* ---------------- Ollama: local summaries & chat ---------------- */
+
+  var AI_BASE_KEY = 'atlas.ollama.base';
+  var AI_MODEL_KEY = 'atlas.ollama.model';
+  var AI_CTX_BUDGET = 16000;
+  var AI_NUM_CTX = 8192;
+  var AI_HISTORY_MESSAGES = 12;
+
+  function aiIsProxy() { return state.dl.api === true; }
+  function aiStoredBase() {
+    try { return localStorage.getItem(AI_BASE_KEY) || ''; } catch (e) { return ''; }
+  }
+  function aiStoredModel() {
+    try { return localStorage.getItem(AI_MODEL_KEY) || ''; } catch (e) { return ''; }
+  }
+  function aiNormalizeBase(value) {
+    var v = String(value || '').trim().replace(/\/+$/, '');
+    if (!v) return '';
+    if (!/^https?:\/\//i.test(v)) v = 'http://' + v;
+    return v.replace(/\/+$/, '');
+  }
+  function isAiOpen() {
+    return !!(els.ai && !els.ai.classList.contains('hidden'));
+  }
+  function closeAi() {
+    if (!els.ai) return;
+    els.ai.classList.add('hidden');
+    els.aiToggle.classList.remove('active');
+    els.aiToggle.setAttribute('aria-expanded', 'false');
+  }
+  function openAi() {
+    if (!els.ai) return;
+    clearSelection();
+    closeTrends();
+    els.app.classList.remove('sidebar-open');
+    els.ai.classList.remove('hidden');
+    els.aiToggle.classList.add('active');
+    els.aiToggle.setAttribute('aria-expanded', 'true');
+    renderAiPanel();
+    updateAiUI();
+    if (state.ai.status === 'idle') aiConnect(true);
+  }
+  function toggleAi() {
+    if (isAiOpen()) closeAi();
+    else openAi();
+  }
+  function openAiForPaper(p, mode) {
+    state.ai.picked = new Set([p.id]);
+    state.ai.scope = 'picked';
+    openAi();
+    aiClearThread();
+    renderAiPicker();
+    updateAiUI();
+    if (mode === 'summary') {
+      aiGenerate('summary');
+    } else if (state.ai.els && state.ai.els.ta) {
+      state.ai.els.ta.focus();
+    }
+  }
+
+  function aiUpdateDot() {
+    if (!els.aiDot) return;
+    els.aiDot.className = 'ai-dot' +
+      (state.ai.busy ? ' busy'
+        : state.ai.status === 'ready' ? ' on'
+          : state.ai.status === 'error' ? ' err' : '');
+  }
+  function aiStatusText() {
+    if (state.ai.busy) return 'Generating with ' + (state.ai.model || 'model') + '…';
+    if (state.ai.status === 'connecting') return 'Connecting to Ollama…';
+    if (state.ai.status === 'ready') {
+      var n = state.ai.models.length;
+      return 'Connected · ' + n + ' model' + (n === 1 ? '' : 's') + ' available' +
+        (aiIsProxy() ? ' · via the local server proxy' : ' · ' + state.ai.base);
+    }
+    if (state.ai.status === 'error') return 'Could not connect to Ollama';
+    return 'Not connected';
+  }
+
+  function initAi() {
+    state.ai.base = aiStoredBase() || 'http://localhost:11434';
+    state.ai.model = aiStoredModel();
+  }
+
+  function aiClearThread() {
+    var a = state.ai.els;
+    state.ai.runId = (state.ai.runId || 0) + 1;
+    if (state.ai.abort) { try { state.ai.abort.abort(); } catch (e) { /* ignore */ } }
+    state.ai.abort = null;
+    state.ai.busy = false;
+    state.ai.pending = null;
+    state.ai.messages = [];
+    state.ai.threadSig = '';
+    if (a) { renderAiMessages(); updateAiUI(); }
+  }
+
+  function aiOnNewData() {
+    var a = state.ai.els;
+    state.ai.runId = (state.ai.runId || 0) + 1;
+    if (state.ai.abort) { try { state.ai.abort.abort(); } catch (e) { /* ignore */ } }
+    state.ai.abort = null;
+    state.ai.busy = false;
+    state.ai.pending = null;
+    state.ai.picked = new Set();
+    state.ai.pickFilter = '';
+    state.ai.messages = [];
+    state.ai.threadSig = '';
+    if (a) {
+      a.pickFilter.value = '';
+      renderAiPicker();
+      renderAiMessages();
+      updateAiUI();
+    }
+  }
+
+  function aiStop() {
+    if (state.ai.abort) { try { state.ai.abort.abort(); } catch (e) { /* ignore */ } }
+  }
+
+  function aiScroll() {
+    if (!isAiOpen() || !els.aiBody) return;
+    try { els.aiBody.scrollTop = els.aiBody.scrollHeight; } catch (e) { /* ignore */ }
+  }
+
+  function aiBeginRun() {
+    state.ai.runId = (state.ai.runId || 0) + 1;
+    var ctrl = new AbortController();
+    state.ai.abort = ctrl;
+    state.ai.busy = true;
+    updateAiUI();
+    return { runId: state.ai.runId, signal: ctrl.signal };
+  }
+  function aiEndRun(run) {
+    if (state.ai.runId !== run.runId) return;
+    state.ai.busy = false;
+    state.ai.abort = null;
+    updateAiUI();
+  }
+
+  function aiConnectError(base, why) {
+    if (aiIsProxy()) {
+      return 'Could not connect through the local server proxy to Ollama — ' + why + '.\n\n' +
+        'Make sure Ollama is running on this computer (open the Ollama app or run `ollama serve`), then press Connect again.';
+    }
+    return 'Could not connect to Ollama at ' + (base || 'http://localhost:11434') + ' — ' + why + '.\n\n' +
+      '• Make sure Ollama is running on this computer (open the Ollama app or run `ollama serve`).\n' +
+      '• When this page is hosted online, browsers may block it from calling http://localhost (CORS / mixed content). ' +
+      'Easiest fix: run ./serve.sh on this computer and open http://localhost:8000 — the local server proxies Ollama for you. ' +
+      'Alternatively, restart Ollama with OLLAMA_ORIGINS set to include ' + window.location.origin + '.';
+  }
+
+  async function aiConnect(silent) {
+    if (state.ai.status === 'connecting') return;
+    var a = state.ai.els;
+    var base = '';
+    if (!aiIsProxy()) {
+      base = aiNormalizeBase(a && a.url ? a.url.value : (state.ai.base || aiStoredBase()));
+      if (!base) {
+        state.ai.status = 'error';
+        state.ai.error = 'Enter the URL of your Ollama server, for example http://localhost:11434';
+        updateAiUI();
+        return;
+      }
+    }
+    state.ai.status = 'connecting';
+    state.ai.error = '';
+    updateAiUI();
+    var url = aiIsProxy() ? 'api/ollama/tags' : (base + '/api/tags');
+    var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 8000) : 0;
+    try {
+      var res;
+      try {
+        res = await fetch(url, { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined });
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+      var data = null;
+      try { data = await res.json(); } catch (e) { data = null; }
+      if (!res.ok || !data || (aiIsProxy() && !data.ok)) {
+        throw new Error((data && data.error) || ('HTTP ' + res.status));
+      }
+      if (data.error) throw new Error(String(data.error));
+      if (!Array.isArray(data.models)) throw new Error('Unexpected response from Ollama');
+      if (!aiIsProxy()) {
+        state.ai.base = base;
+        try { localStorage.setItem(AI_BASE_KEY, base); } catch (e) { /* ignore */ }
+      }
+      state.ai.models = data.models;
+      state.ai.status = 'ready';
+      state.ai.error = '';
+      renderAiModels();
+      if (data.models.length) {
+        if (!silent) showToast('Connected to Ollama · ' + data.models.length + ' model' + (data.models.length === 1 ? '' : 's'));
+      } else {
+        state.ai.error = 'Ollama is running but has no models yet. Pull one in a terminal — for example `ollama pull llama3.2` or `ollama pull qwen2.5` — then press Refresh models.';
+      }
+      updateAiUI();
+      var pending = state.ai.pending;
+      state.ai.pending = null;
+      if (pending && state.ai.model && state.ai.models.length) aiGenerate(pending);
+    } catch (err) {
+      state.ai.status = 'error';
+      state.ai.models = [];
+      state.ai.pending = null;
+      var why = err && err.name === 'AbortError' ? 'timed out waiting for a response' : (err && err.message ? err.message : String(err));
+      state.ai.error = aiConnectError(base, why);
+      renderAiModels();
+      updateAiUI();
+      aiScroll();
+    }
+  }
+
+  function renderAiModels() {
+    var a = state.ai.els;
+    if (!a) return;
+    a.model.textContent = '';
+    var models = state.ai.models || [];
+    if (!models.length) {
+      var none = document.createElement('option');
+      none.value = '';
+      none.textContent = state.ai.status === 'ready' && !state.ai.error ? 'No models found in Ollama' : 'Connect to load Ollama models';
+      a.model.appendChild(none);
+      a.model.disabled = true;
+      return;
+    }
+    models.forEach(function (m) {
+      var name = m.name || m.model || '';
+      if (!name) return;
+      var opt = document.createElement('option');
+      opt.value = name;
+      var bits = [name];
+      var det = m.details || {};
+      if (det.parameter_size) bits.push(det.parameter_size);
+      if (det.quantization_level) bits.push(det.quantization_level);
+      if (m.size) bits.push(fmtBytes(m.size));
+      opt.textContent = bits.join(' · ');
+      a.model.appendChild(opt);
+    });
+    var names = models.map(function (m) { return m.name || m.model; });
+    if (!state.ai.model || names.indexOf(state.ai.model) === -1) state.ai.model = names[0] || '';
+    a.model.value = state.ai.model;
+    a.model.disabled = state.ai.busy;
+  }
+
+  function renderAiMessages() {
+    var a = state.ai.els;
+    if (!a) return;
+    a.msgs.textContent = '';
+    if (!state.ai.messages.length) {
+      a.msgs.appendChild(el('div', 'ai-empty',
+        'No messages yet. Pick what to discuss above — one paper, several ticked papers, the papers shown by your filters, or the whole snapshot — then press Summarize or ask a question.'));
+      return;
+    }
+    state.ai.messages.forEach(function (m) {
+      var role = m.role || 'assistant';
+      var box = el('div', 'ai-msg ' + role + (m.error ? ' error' : ''));
+      var roleLabel = role === 'user' ? 'You' : role === 'assistant' ? (m.model || 'Ollama') : 'Note';
+      box.appendChild(el('span', 'ai-role', roleLabel));
+      var textEl = el('div', 'ai-text');
+      textEl.innerHTML = renderMarkdownLite(m.content || '');
+      if (m.streaming) {
+        var cur = el('span', 'ai-cursor');
+        cur.setAttribute('aria-hidden', 'true');
+        textEl.appendChild(cur);
+      }
+      box.appendChild(textEl);
+      a.msgs.appendChild(box);
+    });
+  }
+
+  function renderMarkdownLite(text) {
+    var s = escapeHtml(text || '');
+    s = s.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
+    s = s.replace(/`([^`\n]+)`/g, '<code>$1</code>');
+    return s;
+  }
+
+  function aiScopeCounts() {
+    var picked = 0, shown = 0, total = 0;
+    state.papers.forEach(function (p) {
+      total++;
+      if (state.ai.picked.has(p.id)) picked++;
+      if (p.__visible) shown++;
+    });
+    return { picked: picked, shown: shown, total: total };
+  }
+
+  function updateAiUI() {
+    aiUpdateDot();
+    var a = state.ai.els;
+    if (!a) return;
+    a.stext.textContent = aiStatusText();
+    a.stext.title = state.ai.status === 'ready' && !aiIsProxy() ? (state.ai.base || '') : '';
+    a.dot.className = 'ai-dot' +
+      (state.ai.busy ? ' busy'
+        : state.ai.status === 'ready' ? (state.ai.error ? ' err' : ' on')
+          : state.ai.status === 'error' ? ' err' : '');
+
+    var connecting = state.ai.status === 'connecting';
+    var busy = state.ai.busy;
+    if (aiIsProxy()) {
+      a.proxyNote.classList.remove('hidden');
+      a.urlRow.classList.add('hidden');
+      a.setup.classList.add('hidden');
+    } else {
+      a.proxyNote.classList.add('hidden');
+      a.urlRow.classList.remove('hidden');
+      if (document.activeElement !== a.url) a.url.value = state.ai.base || aiStoredBase() || 'http://localhost:11434';
+      a.url.disabled = connecting || busy;
+      a.setup.classList.remove('hidden');
+    }
+    a.connect.textContent = connecting ? 'Connecting…' : (state.ai.status === 'ready' ? 'Refresh models' : 'Connect');
+    a.connect.disabled = connecting || busy;
+    a.err.textContent = state.ai.error || '';
+    a.err.classList.toggle('hidden', !state.ai.error);
+
+    a.model.disabled = busy || connecting || !state.ai.models.length;
+    if (state.ai.models.length) a.model.value = state.ai.model;
+
+    var c = aiScopeCounts();
+    if (state.ai.scope === 'picked' && c.picked === 0) state.ai.scope = 'shown';
+    var scopeOpts = [
+      ['picked', 'Selected papers (' + c.picked + ')'],
+      ['shown', 'Shown by filters (' + c.shown + ')'],
+      ['all', 'Whole snapshot (' + c.total + ')']
+    ];
+    var scopeKey = scopeOpts.map(function (o) { return o[0] + ':' + o[1]; }).join('|');
+    if (state.ai.scopeKey !== scopeKey) {
+      state.ai.scopeKey = scopeKey;
+      a.scope.textContent = '';
+      scopeOpts.forEach(function (o) {
+        var opt = document.createElement('option');
+        opt.value = o[0];
+        opt.textContent = o[1];
+        a.scope.appendChild(opt);
+      });
+    }
+    a.scope.value = state.ai.scope;
+    a.scope.disabled = busy;
+    a.pickFilter.disabled = busy;
+    a.pickClear.disabled = busy;
+    a.pickClear.style.display = state.ai.picked.size ? '' : 'none';
+
+    var desc;
+    if (state.ai.scope === 'picked') desc = c.picked + ' selected paper' + (c.picked === 1 ? '' : 's');
+    else if (state.ai.scope === 'all') desc = 'all ' + c.total + ' paper' + (c.total === 1 ? '' : 's') + ' in the ' + (state.date || 'current') + ' snapshot';
+    else desc = c.shown + ' paper' + (c.shown === 1 ? '' : 's') + ' shown by the current filters';
+    a.ctxLine.textContent = '';
+    a.ctxLine.append('Context: ');
+    a.ctxLine.appendChild(el('b', null, desc));
+    a.ctxLine.append(' · long contexts are trimmed to fit the model.');
+
+    a.sum.disabled = busy || connecting || state.ai.status !== 'ready' || !c.total;
+    a.send.disabled = busy || connecting || state.ai.status !== 'ready';
+    a.clear.disabled = busy || connecting || !state.ai.messages.length;
+    a.ta.disabled = busy;
+    a.stop.classList.toggle('hidden', !busy);
+    a.stop.disabled = !busy;
+    a.ta.placeholder = busy
+      ? 'Generating… press Stop to cancel.'
+      : (state.ai.status === 'ready' && state.ai.model
+        ? 'Ask about these papers… (Enter to send, Shift+Enter for a new line)'
+        : 'Connect to Ollama and choose a model, then ask about these papers…');
+    a.busyNote.classList.toggle('hidden', !busy);
+  }
+
+  function renderAiPicker() {
+    var a = state.ai.els;
+    if (!a) return;
+    a.pickList.textContent = '';
+    var tokens = normText(state.ai.pickFilter).split(' ').filter(Boolean);
+    var papers = state.papers.slice().sort(byPublishedDesc);
+    var shownCount = 0;
+    var limit = 150;
+    for (var i = 0; i < papers.length && shownCount < limit; i++) {
+      var p = papers[i];
+      if (tokens.length) {
+        var hay = normText(p.title + ' ' + p.arxiv_id + ' ' + (p.tags || []).join(' ') + ' ' + (p.authors || []).slice(0, 3).join(' '));
+        var ok = tokens.every(function (t) { return hay.indexOf(t) !== -1; });
+        if (!ok) continue;
+      }
+      shownCount++;
+      var row = el('label', 'ai-pick-row');
+      var cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.checked = state.ai.picked.has(p.id);
+      cb.disabled = state.ai.busy;
+      cb.setAttribute('data-paper-id', p.id);
+      var txt = el('span');
+      txt.appendChild(el('span', null, p.title));
+      txt.appendChild(el('span', 'ai-pick-id', ' · arXiv:' + p.arxiv_id + ' · ' + (p.primary_tag || 'Other')));
+      row.append(cb, txt);
+      a.pickList.appendChild(row);
+    }
+    if (!shownCount) {
+      a.pickList.appendChild(el('div', 'ai-pick-empty', papers.length ? 'No papers match that filter.' : 'No papers in this snapshot.'));
+    } else if (papers.length > shownCount && !tokens.length) {
+      a.pickList.appendChild(el('div', 'ai-pick-empty', 'Showing the newest ' + shownCount + ' of ' + papers.length + ' papers — type above to find more.'));
+    }
+  }
+
+  function renderAiPanel() {
+    if (!els.aiBody) return;
+    if (state.ai.els) { updateAiUI(); return; }
+    var body = els.aiBody;
+    body.textContent = '';
+    body.appendChild(kickerEl('#a855f7', 'Local AI · Ollama'));
+    body.appendChild(el('h2', null, 'Summaries & chat'));
+
+    var status = el('div', 'ai-status-row');
+    var dot = el('i', 'ai-dot');
+    var stext = el('span', null, 'Not connected');
+    status.append(dot, stext);
+    body.appendChild(status);
+
+    // Connection
+    var conn = el('div', 'ai-box');
+    conn.appendChild(el('h3', null, 'Ollama connection'));
+    var proxyNote = el('p', 'ai-note', 'Connected through the local server proxy (api/ollama) — ./serve.sh talks to Ollama for you, so no CORS or mixed-content setup is needed.');
+    var urlRow = el('div', 'ai-row');
+    var urlInput = document.createElement('input');
+    urlInput.className = 'ai-input';
+    urlInput.type = 'url';
+    urlInput.placeholder = 'http://localhost:11434';
+    urlInput.spellcheck = false;
+    urlInput.autocomplete = 'off';
+    urlInput.setAttribute('aria-label', 'Ollama server URL');
+    urlInput.style.flex = '1 1 170px';
+    var connectBtn = el('button', 'btn', 'Connect');
+    connectBtn.type = 'button';
+    urlRow.append(urlInput, connectBtn);
+    var modelRow = el('div', 'ai-row');
+    var modelSelect = document.createElement('select');
+    modelSelect.className = 'ai-select';
+    modelSelect.setAttribute('aria-label', 'Ollama model');
+    modelRow.appendChild(modelSelect);
+    var errBox = el('div', 'ai-err hidden');
+    var setupNote = el('p', 'ai-note',
+      'Uses Ollama running on this computer. If the online site is blocked from calling http://localhost, allow this site in Ollama with OLLAMA_ORIGINS or open the Atlas through ./serve.sh at http://localhost:8000 (its local proxy avoids CORS).');
+    conn.append(proxyNote, urlRow, modelRow, errBox, setupNote);
+    body.appendChild(conn);
+
+    // Context
+    var ctxBox = el('div', 'ai-box');
+    ctxBox.appendChild(el('h3', null, 'Papers to discuss'));
+    var scopeSelect = document.createElement('select');
+    scopeSelect.className = 'ai-select';
+    scopeSelect.setAttribute('aria-label', 'Which papers the model should look at');
+    ctxBox.appendChild(scopeSelect);
+    var pickFilter = document.createElement('input');
+    pickFilter.className = 'ai-input';
+    pickFilter.type = 'search';
+    pickFilter.placeholder = 'Pick specific paper(s) — tick one or several below…';
+    pickFilter.autocomplete = 'off';
+    pickFilter.setAttribute('aria-label', 'Filter the paper picker');
+    pickFilter.style.marginTop = '7px';
+    var pickBox = el('div', 'ai-picker');
+    var pickList = el('div', 'ai-pick-list');
+    pickBox.appendChild(pickList);
+    var pickClear = el('button', 'link-btn', 'clear selected papers');
+    pickClear.type = 'button';
+    pickClear.style.marginTop = '6px';
+    var ctxLine = el('div', 'ai-ctx-line');
+    ctxBox.append(pickFilter, pickBox, pickClear, ctxLine);
+    body.appendChild(ctxBox);
+
+    // Conversation
+    var msgs = el('div', 'ai-messages');
+    body.appendChild(msgs);
+
+    // Compose
+    var compose = el('div', 'ai-compose');
+    var ta = document.createElement('textarea');
+    ta.className = 'ai-textarea';
+    ta.rows = 3;
+    ta.placeholder = 'Ask about these papers…';
+    ta.setAttribute('aria-label', 'Message to Ollama');
+    var row = el('div', 'ai-row');
+    var sumBtn = el('button', 'btn primary', 'Summarize');
+    sumBtn.type = 'button';
+    sumBtn.title = 'Summarize the papers in the chosen context with the selected Ollama model';
+    var sendBtn = el('button', 'btn', 'Send');
+    sendBtn.type = 'button';
+    var stopBtn = el('button', 'btn', 'Stop');
+    stopBtn.type = 'button';
+    stopBtn.classList.add('hidden');
+    var clearBtn = el('button', 'btn', 'Clear');
+    clearBtn.type = 'button';
+    row.append(sumBtn, sendBtn, stopBtn, clearBtn);
+    var busyNote = el('p', 'ai-note hidden', 'Ollama is generating on your computer. First token can take a few seconds; press Stop to cancel.');
+    compose.append(ta, row, busyNote);
+    body.appendChild(compose);
+    body.appendChild(el('p', 'ai-note',
+      'Private by design: paper metadata and abstracts are sent only to the Ollama server above. Nothing is sent to the Atlas host or any third party.'));
+
+    state.ai.els = {
+      dot: dot, stext: stext, proxyNote: proxyNote, urlRow: urlRow, url: urlInput, connect: connectBtn,
+      model: modelSelect, err: errBox, setup: setupNote, scope: scopeSelect, pickFilter: pickFilter,
+      pickList: pickList, pickClear: pickClear, ctxLine: ctxLine, msgs: msgs, ta: ta,
+      sum: sumBtn, send: sendBtn, stop: stopBtn, clear: clearBtn, busyNote: busyNote
+    };
+
+    connectBtn.addEventListener('click', function () { aiConnect(false); });
+    urlInput.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter') { ev.preventDefault(); aiConnect(false); }
+    });
+    modelSelect.addEventListener('change', function () {
+      state.ai.model = modelSelect.value;
+      try { localStorage.setItem(AI_MODEL_KEY, state.ai.model); } catch (e) { /* ignore */ }
+      updateAiUI();
+    });
+    scopeSelect.addEventListener('change', function () {
+      state.ai.scope = scopeSelect.value;
+      updateAiUI();
+    });
+    pickFilter.addEventListener('input', function () {
+      state.ai.pickFilter = pickFilter.value;
+      renderAiPicker();
+    });
+    pickClear.addEventListener('click', function () {
+      state.ai.picked = new Set();
+      renderAiPicker();
+      updateAiUI();
+    });
+    pickList.addEventListener('change', function (ev) {
+      var cb = ev.target;
+      if (!cb || cb.type !== 'checkbox') return;
+      var pid = cb.getAttribute('data-paper-id');
+      if (!pid) return;
+      if (cb.checked) {
+        state.ai.picked.add(pid);
+        state.ai.scope = 'picked';
+      } else {
+        state.ai.picked.delete(pid);
+      }
+      updateAiUI();
+    });
+    sumBtn.addEventListener('click', function () { aiGenerate('summary'); });
+    sendBtn.addEventListener('click', function () { aiGenerate('chat'); });
+    stopBtn.addEventListener('click', aiStop);
+    clearBtn.addEventListener('click', aiClearThread);
+    ta.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); aiGenerate('chat'); }
+    });
+
+    renderAiModels();
+    renderAiPicker();
+    renderAiMessages();
+    updateAiUI();
+  }
+
+  function aiSpreadByTopic(papers) {
+    var groups = new Map();
+    var order = [];
+    papers.forEach(function (p) {
+      var key = p.primary_tag || 'Other';
+      if (!groups.has(key)) { groups.set(key, []); order.push(key); }
+      groups.get(key).push(p);
+    });
+    order.sort(function (x, y) {
+      var d = groups.get(y).length - groups.get(x).length;
+      return d || x.localeCompare(y);
+    });
+    order.forEach(function (key) { groups.get(key).sort(byPublishedDesc); });
+    var out = [];
+    var idx = 0;
+    var added = true;
+    while (added) {
+      added = false;
+      for (var i = 0; i < order.length; i++) {
+        var g = groups.get(order[i]);
+        if (idx < g.length) { out.push(g[idx]); added = true; }
+      }
+      idx++;
+    }
+    return out;
+  }
+
+  function aiTopicCountsLine(papers) {
+    var counts = {};
+    papers.forEach(function (p) {
+      var k = p.primary_tag || 'Other';
+      counts[k] = (counts[k] || 0) + 1;
+    });
+    return Object.keys(counts).sort(function (a, b) {
+      return counts[b] - counts[a] || a.localeCompare(b);
+    }).map(function (k) { return k + ' ' + counts[k]; }).join(' · ');
+  }
+
+  function aiPaperBlock(p, maxAbstract) {
+    var authors = p.authors || [];
+    var authorText = authors.slice(0, 6).join(', ') + (authors.length > 6 ? ', et al.' : '');
+    var lines = ['### [arXiv:' + p.arxiv_id + '] ' + p.title];
+    lines.push('Authors: ' + (authorText || 'unknown'));
+    lines.push('Published: ' + String(p.published || '').slice(0, 10) +
+      ' · Primary topic: ' + (p.primary_tag || 'Other') +
+      ' · Topics: ' + (p.tags || []).join(', ') +
+      ' · Categories: ' + (p.categories || []).join(', '));
+    var abs = String(p.abstract || '(no abstract)').replace(/\s+/g, ' ').trim();
+    if (abs.length > maxAbstract) abs = abs.slice(0, Math.max(80, maxAbstract - 1)).trimEnd() + '…';
+    lines.push('Abstract: ' + abs);
+    return lines.join('\n');
+  }
+
+  function aiBuildContext() {
+    var papers = state.papers || [];
+    var scope = state.ai.scope || 'shown';
+    var pool = null;
+    if (scope === 'picked') {
+      pool = papers.filter(function (p) { return state.ai.picked.has(p.id); });
+      if (!pool.length) { scope = 'shown'; pool = null; }
+    }
+    if (!pool) {
+      if (scope === 'all') pool = papers.slice();
+      else if (scope === 'shown') pool = papers.filter(function (p) { return p.__visible; });
+      else pool = papers.slice();
+    }
+    if (scope === 'shown' && !pool.length) { scope = 'all'; pool = papers.slice(); }
+    var total = pool.length;
+    var single = total === 1;
+    var maxAbstract = single ? 2800 : total <= 8 ? 1500 : total <= 30 ? 900 : 650;
+    var ordered = total <= 8 ? pool.slice().sort(byPublishedDesc) : aiSpreadByTopic(pool);
+    var header = 'Snapshot ' + (state.date || '') + ' · ' + total + ' paper' + (total === 1 ? '' : 's') + ' in scope.';
+    if (total > 1) header += '\nPrimary topic counts: ' + aiTopicCountsLine(pool) + '.';
+    var blocks = [];
+    var used = header.length;
+    var included = 0;
+    for (var i = 0; i < ordered.length; i++) {
+      var p = ordered[i];
+      var block = aiPaperBlock(p, maxAbstract);
+      if (used + block.length + 2 > AI_CTX_BUDGET) {
+        var remaining = AI_CTX_BUDGET - used - 2;
+        if (remaining > 420) {
+          var shortBlock = aiPaperBlock(p, Math.max(180, remaining - 380));
+          if (used + shortBlock.length + 2 <= AI_CTX_BUDGET) {
+            blocks.push(shortBlock);
+            used += shortBlock.length + 2;
+            included++;
+          }
+        }
+        break;
+      }
+      blocks.push(block);
+      used += block.length + 2;
+      included++;
+    }
+    var note = included < total
+      ? '\n\nContext note: only ' + included + ' of ' + total + ' papers are included (a representative sample spread across topics, newest first within each). Say so if a question needs a paper that is not included.'
+      : '';
+    var text = header + '\n\n' + blocks.join('\n\n') + note;
+    var labels = {
+      picked: single ? '1 selected paper' : total + ' selected papers',
+      shown: total + ' paper' + (total === 1 ? '' : 's') + ' shown by the current filters',
+      all: 'the whole ' + (state.date || '') + ' snapshot (' + total + ' papers)'
+    };
+    return {
+      scope: scope,
+      pool: pool,
+      total: total,
+      included: included,
+      single: single,
+      text: text,
+      label: labels[scope] || (total + ' papers'),
+      sig: [state.date || '', scope, pool.map(function (p) { return p.id; }).join(',')].join('|')
+    };
+  }
+
+  function aiSystemPrompt(ctx) {
+    return 'You are an AI research assistant embedded in "AI Research Atlas", an interactive map of recent arXiv AI/ML papers. ' +
+      'You are helping the user with ' + ctx.label + ' from the ' + (state.date || '') + ' snapshot.\n\n' +
+      'Rules:\n' +
+      '- Use only the paper metadata and abstracts supplied below. Do not invent results, numbers, authors, methods, or citations.\n' +
+      '- If the supplied abstracts do not contain the answer, say so plainly.\n' +
+      '- Cite papers inline as [arXiv:ID] and mention the short title when useful.\n' +
+      '- Be concise and clearly structured (short paragraphs, bullets, or numbered points).\n\n' +
+      '--- PAPERS ---\n' + ctx.text;
+  }
+
+  function aiSummaryPrompt(ctx) {
+    if (ctx.single) {
+      return 'Summarize this paper for a technical reader using only its abstract: (1) the problem it addresses, (2) the approach or method, ' +
+        '(3) the main contributions, (4) any results or evidence claimed in the abstract, and (5) limitations or caveats. ' +
+        'Cite it as [arXiv:' + ctx.pool[0].arxiv_id + ']. Keep it under 260 words.';
+    }
+    return 'Write a structured summary of the supplied papers:\n' +
+      '1. Overview — what this set is about in 2–3 sentences.\n' +
+      '2. Key themes — cluster the papers into 3–5 themes and name representative [arXiv:ID]s.\n' +
+      '3. Notable papers — 6–10 bullets, each 1–2 sentences on what the paper contributes, citing [arXiv:ID].\n' +
+      '4. Gaps and caveats visible from the abstracts.' +
+      (ctx.included < ctx.total ? '\nOnly ' + ctx.included + ' of ' + ctx.total + ' papers fit in the context; state clearly that this is a sample.' : '') +
+      '\nKeep it under 480 words.';
+  }
+
+  async function aiChatStream(messages, signal, onDelta) {
+    var endpoint = aiIsProxy() ? 'api/ollama/chat' : (aiNormalizeBase(state.ai.base) + '/api/chat');
+    var res = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: state.ai.model,
+        messages: messages,
+        stream: true,
+        options: { num_ctx: AI_NUM_CTX, temperature: 0.2 }
+      }),
+      signal: signal
+    });
+    if (!res.ok) {
+      var detail = '';
+      try { detail = await res.text(); } catch (e) { /* ignore */ }
+      if (detail) {
+        try {
+          var dj = JSON.parse(detail);
+          if (dj && dj.error) detail = dj.error;
+        } catch (e) { /* keep raw text */ }
+      }
+      throw new Error('Ollama HTTP ' + res.status + (detail ? ': ' + String(detail).slice(0, 400) : ''));
+    }
+    if (!res.body || !res.body.getReader) {
+      var full = await res.text();
+      full.split('\n').forEach(function (line) {
+        line = line.trim();
+        if (!line) return;
+        try {
+          var o = JSON.parse(line);
+          if (o && o.message && o.message.content) onDelta(o.message.content);
+        } catch (e) { /* ignore */ }
+      });
+      return;
+    }
+    var reader = res.body.getReader();
+    var dec = new TextDecoder();
+    var buf = '';
+    try {
+      while (true) {
+        var step = await reader.read();
+        if (step.done) break;
+        buf += dec.decode(step.value, { stream: true });
+        var nl;
+        while ((nl = buf.indexOf('\n')) >= 0) {
+          var line = buf.slice(0, nl).trim();
+          buf = buf.slice(nl + 1);
+          if (!line) continue;
+          var obj = null;
+          try { obj = JSON.parse(line); } catch (e) { continue; }
+          if (obj.error) throw new Error(String(obj.error));
+          if (obj.message && obj.message.content) onDelta(obj.message.content);
+          if (obj.done) return;
+        }
+      }
+      var tail = (buf + dec.decode()).trim();
+      if (tail) {
+        var last = null;
+        try { last = JSON.parse(tail); } catch (e) { last = null; }
+        if (last) {
+          if (last.error) throw new Error(String(last.error));
+          if (last.message && last.message.content) onDelta(last.message.content);
+        }
+      }
+    } finally {
+      try { reader.releaseLock(); } catch (e) { /* ignore */ }
+    }
+  }
+
+  function aiGenerate(kind) {
+    if (state.ai.busy) return;
+    var a = state.ai.els;
+    if (!a) return;
+    if (!state.ai.model || !state.ai.models.length || state.ai.status !== 'ready') {
+      state.ai.pending = kind;
+      if (state.ai.status !== 'connecting' && state.ai.status !== 'ready') aiConnect(true);
+      return;
+    }
+    var ctx = aiBuildContext();
+    if (!ctx.total) { showToast('No papers in the current context.'); return; }
+    var typed = '';
+    if (kind === 'chat') {
+      typed = a.ta.value.trim();
+      if (!typed) { showToast('Type a question first.'); return; }
+    }
+
+    if (kind === 'summary') {
+      state.ai.messages = [];
+      state.ai.threadSig = ctx.sig;
+      state.ai.messages.push({ role: 'user', content: 'Summarize ' + ctx.label + '.' });
+    } else {
+      if (state.ai.threadSig && state.ai.threadSig !== ctx.sig) {
+        state.ai.messages.push({ role: 'system', content: 'Context changed to ' + ctx.label + ' — starting a new thread.' });
+      }
+      state.ai.threadSig = ctx.sig;
+      state.ai.messages.push({ role: 'user', content: typed });
+      a.ta.value = '';
+    }
+
+    var chat = [{ role: 'system', content: aiSystemPrompt(ctx) }];
+    var prior = state.ai.messages.slice(0, -1).filter(function (m) {
+      return (m.role === 'user' || m.role === 'assistant') && m.content && !m.streaming && !m.error;
+    });
+    prior.slice(-AI_HISTORY_MESSAGES).forEach(function (m) {
+      chat.push({ role: m.role, content: m.content });
+    });
+    chat.push({ role: 'user', content: kind === 'summary' ? aiSummaryPrompt(ctx) : typed });
+
+    var assistant = { role: 'assistant', content: '', streaming: true, model: state.ai.model };
+    state.ai.messages.push(assistant);
+    renderAiMessages();
+    var textEl = a.msgs.querySelector('.ai-msg:last-child .ai-text');
+    var run = aiBeginRun();
+    aiScroll();
+
+    (async function () {
+      try {
+        await aiChatStream(chat, run.signal, function (delta) {
+          if (state.ai.runId !== run.runId) return;
+          assistant.content += delta;
+          if (textEl) {
+            textEl.innerHTML = renderMarkdownLite(assistant.content);
+            var cur = el('span', 'ai-cursor');
+            cur.setAttribute('aria-hidden', 'true');
+            textEl.appendChild(cur);
+          }
+          aiScroll();
+        });
+        if (state.ai.runId !== run.runId) return;
+        assistant.streaming = false;
+        if (!assistant.content.trim()) {
+          assistant.content = '(The model returned an empty response.)';
+          assistant.error = true;
+        }
+      } catch (err) {
+        if (state.ai.runId !== run.runId) return;
+        assistant.streaming = false;
+        if (err && err.name === 'AbortError') {
+          if (!assistant.content.trim()) {
+            state.ai.messages.pop();
+            state.ai.messages.push({ role: 'system', content: 'Stopped before the model answered.' });
+          } else {
+            assistant.content += '\n\n(stopped)';
+          }
+        } else {
+          assistant.error = true;
+          var why = err && err.message ? err.message : String(err);
+          assistant.content = (assistant.content ? assistant.content + '\n\n' : '') + 'Error: ' + why;
+        }
+      } finally {
+        if (state.ai.runId === run.runId) {
+          renderAiMessages();
+          aiScroll();
+          aiEndRun(run);
+        }
+      }
+    })();
+  }
+
   /* ---------------- events & boot ---------------- */
 
+  els.aiClose.addEventListener('click', closeAi);
+  els.aiToggle.addEventListener('click', toggleAi);
   els.detailsClose.addEventListener('click', clearSelection);
   els.trendsClose.addEventListener('click', closeTrends);
   els.trendsToggle.addEventListener('click', toggleTrends);
@@ -2671,6 +3606,9 @@
     } else if (ev.key === 'Escape') {
       if (els.app.classList.contains('sidebar-open')) {
         els.app.classList.remove('sidebar-open');
+      } else if (isAiOpen()) {
+        if (state.ai.busy) aiStop();
+        else closeAi();
       } else if (isTyping(ev.target)) {
         if (els.search.value) { els.search.value = ''; state.query = ''; applyFilters(); }
         else els.search.blur();
@@ -2686,6 +3624,7 @@
 
   async function init() {
     updateThemeButton();
+    initAi();
     var manifest = inline.manifest;
     var day = inline.day;
     var loadedFrom = 'inline';
