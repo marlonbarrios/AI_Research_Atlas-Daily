@@ -2865,9 +2865,8 @@
     }
     return 'Could not connect to Ollama at ' + (base || 'http://localhost:11434') + ' — ' + why + '.\n\n' +
       '• Make sure Ollama is running on this computer (open the Ollama app or run `ollama serve`).\n' +
-      '• When this page is hosted online, browsers may block it from calling http://localhost (CORS / mixed content). ' +
-      'Easiest fix: run ./serve.sh on this computer and open http://localhost:8000 — the local server proxies Ollama for you. ' +
-      'Alternatively, restart Ollama with OLLAMA_ORIGINS set to include ' + window.location.origin + '.';
+      '• Opened from an online host or a file, most browsers block direct calls to http://localhost (CORS, mixed-content or local-network rules), even if Ollama allows the origin.\n' +
+      '• Reliable fix: run ./serve.sh on this computer and open http://localhost:8000 — the local server proxies Ollama for you. Or try a direct connection by restarting Ollama with OLLAMA_ORIGINS including ' + window.location.origin + ' and allowing local-network access for this site.';
   }
 
   async function aiConnect(silent) {
@@ -3158,7 +3157,7 @@
     modelRow.appendChild(modelSelect);
     var errBox = el('div', 'ai-err hidden');
     var setupNote = el('p', 'ai-note',
-      'Uses Ollama running on this computer. If the online site is blocked from calling http://localhost, allow this site in Ollama with OLLAMA_ORIGINS or open the Atlas through ./serve.sh at http://localhost:8000 (its local proxy avoids CORS).');
+      'Uses Ollama running on this computer. Reliable access: run ./serve.sh and open http://localhost:8000 — its local proxy avoids CORS and local-network blocks. Direct calls from this page need Ollama to allow the origin (OLLAMA_ORIGINS) and browser local-network permission.');
     conn.append(proxyNote, urlRow, modelRow, errBox, setupNote);
     body.appendChild(conn);
 
