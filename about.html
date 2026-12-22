@@ -322,9 +322,10 @@
     border: 1px solid var(--border-soft); background: var(--panel-bg);
   }
   .walkthrough h3 { margin: 0 0 10px; font-size: 14px; color: var(--text-strong); }
-  .walkthrough-steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin: 0; padding: 0; list-style: none; }
+  .walkthrough-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 0; padding: 0; list-style: none; }
   .walkthrough-steps li { font-size: 12px; line-height: 1.55; color: var(--muted); padding-top: 10px; border-top: 2px solid var(--border); position: relative; }
-  .walkthrough-steps li b { display: block; margin-bottom: 2px; color: var(--text-soft); font-size: 12px; }
+  .walkthrough-steps li b { color: var(--text-soft); font-size: 12px; }
+  .walkthrough-steps li > b:first-child { display: block; margin-bottom: 2px; }
   .walkthrough-steps li::before {
     content: attr(data-n); position: absolute; top: -11px; left: 0;
     width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center;
@@ -479,7 +480,7 @@
         </div>
         <div class="card anatomy" aria-label="Network legend">
           <h3>Network anatomy</h3>
-          <div class="anatomy-item"><span class="anatomy-ico"><i class="a-dot"></i></span><span><b>Paper</b> — dot colored by its primary topic; click for abstract, authors, DOI and PDF links.</span></div>
+          <div class="anatomy-item"><span class="anatomy-ico"><i class="a-dot"></i></span><span><b>Paper</b> — dot colored by its primary topic; click for abstract, authors, DOI and PDF links. Shift-click to add it to the Ollama selection (violet ring and check badge).</span></div>
           <div class="anatomy-item"><span class="anatomy-ico"><span class="a-pill"><i></i>LLMs</span></span><span><b>Topic pill</b> — sized by paper count; click to browse its papers and momentum.</span></div>
           <div class="anatomy-item"><span class="anatomy-ico"><i class="a-line"></i></span><span><b>Paper–topic link</b> — solid line; a paper carries at most two topics.</span></div>
           <div class="anatomy-item"><span class="anatomy-ico"><i class="a-line dashed"></i></span><span><b>Topic co-occurrence</b> — dashed curve between topics that appear together on 3 or more papers.</span></div>
@@ -568,7 +569,8 @@
           <div class="step-num" aria-hidden="true">07</div>
           <div>
             <div class="step-head"><h3>Summarize and chat with a local Ollama model</h3><span class="step-file">template.html</span><span class="step-file">serve.py</span></div>
-            <p>The top-bar <strong>Ollama</strong> button opens a panel that connects to an Ollama server on your own computer and lists its installed models. Pick a model and a context — one selected paper, several ticked papers, the papers shown by the current filters, or the whole snapshot — then press <strong>Summarize</strong> or ask a question. Replies stream as the model writes them, <strong>Stop</strong> cancels generation, and long contexts are trimmed with a note saying how many papers fit.</p>
+            <p>The top-bar <strong>Ollama</strong> button opens a floating window that connects to an Ollama server on your own computer and lists its installed models. Pick a model and a context — papers you selected in the network (Shift-click a dot or press <strong>Add to Ollama selection</strong> in the details panel), one paper from its details buttons, the papers shown by the current filters, or the whole snapshot — then press <strong>Summarize</strong> or ask a question. Picked papers are ringed in violet on the graph and counted on the top-bar button.</p>
+            <p>The window is centered over the workspace: drag its header to move it, double-click the header to recenter, minimize it to its header, or close it with <strong>×</strong> / <code>Esc</code>. Replies stream as the model writes them, <strong>Stop</strong> cancels generation, and long contexts are trimmed with a note saying how many papers fit. <strong>Download PDF</strong> exports the conversation — with model, snapshot, context and listed papers — as a PDF generated entirely in the browser.</p>
             <p>With <code>./serve.sh</code>, the local server proxies <code>/api/ollama/tags</code> and <code>/api/ollama/chat</code> to Ollama (default <code>http://127.0.0.1:11434</code>, override with <code>OLLAMA_HOST</code>), which avoids browser CORS and local-network restrictions. On the static site the page can try a direct call to the Ollama URL instead, but hosted HTTPS pages and <code>file://</code> pages are often blocked from reaching <code>localhost</code> by the browser (even when Ollama allows the origin via <code>OLLAMA_ORIGINS</code>), so <code>./serve.sh</code> at <code>http://localhost:8000</code> is the reliable way to use the panel. Paper metadata, abstracts and your questions go only to your Ollama server.</p>
           </div>
         </div>
@@ -622,6 +624,8 @@
           <p>Click any paper dot to open the details panel on the right. It shows the title, topics, publication date, authors, abstract, arXiv categories and notes, with action buttons:</p>
           <ul>
             <li><b>arXiv ↗</b>, <b>PDF ↗</b> and <b>DOI ↗</b> links (arXiv DOI or journal DOI when available).</li>
+            <li><b>Add to Ollama selection</b> marks the paper for the Ollama context (or <b>Shift-click</b> its dot in the network to toggle it without opening details).</li>
+            <li><b>Summarize with Ollama</b> and <b>Ask about this paper</b> open the floating AI window on just this paper.</li>
             <li><b>Download PDF</b> to save the paper into <code>downloads/</code> (or open it on arXiv when the server is not running).</li>
             <li><b>Related papers</b> ranked by shared topics — papers sharing a primary topic score higher.</li>
           </ul>
@@ -680,8 +684,14 @@
         <div class="card feature">
           <div class="f-ico" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"></path><path d="M19 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"></path></svg></div>
           <h3>Summaries &amp; chat with local Ollama</h3>
-          <p>Press <b>Ollama</b> in the top bar to connect to Ollama on your computer and pick any installed model. Choose the context — <b>Selected papers</b> (tick one or many in the picker), papers <b>shown by filters</b>, or the <b>whole snapshot</b> — then press <b>Summarize</b> or type a question. Inside a paper's details, <b>Summarize with Ollama</b> and <b>Ask about this paper</b> jump straight to a one-paper thread.</p>
-          <p>Replies stream in as the model writes, <b>Stop</b> cancels generation, and <b>Clear</b> starts a fresh thread. Long contexts are trimmed so a note can say how many papers fit. <code>./serve.sh</code> is the reliable way to connect: its local server proxies Ollama at <code>http://localhost:8000</code>, avoiding browser CORS and local-network blocks. Everything is sent only to your own Ollama server.</p>
+          <p>Press <b>Ollama</b> in the top bar to open a floating window over the network, connect to Ollama on your computer and pick any installed model. Choose the context — <b>Selected papers</b>, papers <b>shown by filters</b>, or the <b>whole snapshot</b> — then press <b>Summarize</b> or ask a question. Inside a paper's details, <b>Summarize with Ollama</b> and <b>Ask about this paper</b> jump straight to a one-paper thread.</p>
+          <ul>
+            <li><b>Pick papers right in the network:</b> Shift-click (or Alt/⌘/Ctrl-click) a paper dot to add or remove it from the Ollama selection, or press <b>＋ Add to Ollama selection</b> in its details. Picked papers get a violet ring and check badge; the <b>Ollama</b> button shows the count and the picker in the panel stays in sync.</li>
+            <li><b>A real floating window:</b> drag its header to move it, double-click the header to recenter, press <b>–</b> to minimize it to the header (pick or read papers underneath), and <b>×</b> or <code>Esc</code> to close. The details panel and network stay usable behind it.</li>
+            <li><b>Download PDF:</b> once there are messages, <b>Download PDF</b> saves the whole conversation as a self-contained PDF (built in the browser, no libraries) with the model, context papers and formatted replies.</li>
+            <li>Replies stream in as the model writes, <b>Stop</b> cancels generation, <b>Clear</b> starts a fresh thread, and long contexts are trimmed to fit the model.</li>
+          </ul>
+          <p><code>./serve.sh</code> is the reliable way to connect: its local server proxies Ollama at <code>http://localhost:8000</code>, avoiding browser CORS and local-network blocks. Everything is sent only to your own Ollama server.</p>
         </div>
 
         <div class="card feature">
@@ -705,7 +715,8 @@
           <li data-n="3"><b>Click a paper dot</b> to read its abstract, follow the DOI or arXiv link, and check related papers.</li>
           <li data-n="4"><b>Open Trends</b> to see topic momentum, strongest topic pairs and the distribution of publication dates.</li>
           <li data-n="5"><b>Try the filters</b>: narrow by category or search, then reset. With <code>./serve.sh</code>, save the shown papers as PDFs.</li>
-          <li data-n="6"><b>Ask a local model</b>: with Ollama running, open <b>Ollama</b>, pick a model and press <b>Summarize</b>; then ask a follow-up question.</li>
+          <li data-n="6"><b>Pick papers for Ollama</b>: Shift-click two or three paper dots (violet rings + badge) or use <b>Add to Ollama selection</b> in a paper's details.</li>
+          <li data-n="7"><b>Ask a local model</b>: open <b>Ollama</b>, pick a model, set the context to <b>Selected papers</b> and press <b>Summarize</b>; ask a follow-up, drag or minimize the window, then press <b>Download PDF</b> to save the thread.</li>
         </ol>
       </div>
     </section>
@@ -782,7 +793,8 @@
         <div class="file-item"><code>topics.json</code><span>Topic names, colors and keyword lists; tagging weights and thresholds.</span></div>
         <div class="file-item"><code>fetch_arxiv.py</code><span>Fetches recent papers and writes <code>data/raw/papers-&lt;date&gt;.json</code> and <code>latest.json</code>.</span></div>
         <div class="file-item"><code>build_graph.py</code><span>Tags papers, builds graph snapshots, manifest, day pages and the latest index page.</span></div>
-        <div class="file-item"><code>template.html</code><span>App shell with styles and JavaScript (force-graph network, filters, trends, downloads, themes, Ollama summaries and chat).</span></div>
+        <div class="file-item"><code>template.html</code><span>App shell with styles and JavaScript (force-graph network, filters, trends, downloads, themes, floating Ollama summaries/chat with network selection and built-in PDF export).</span></div>
+        <div class="file-item"><code>LICENSE</code><span>MIT License — Copyright (c) 2026 Marlon Barrios Solano.</span></div>
         <div class="file-item"><code>about.html</code><span>This page; copied to <code>site/about.html</code> on every build.</span></div>
         <div class="file-item"><code>serve.py</code> · <code>serve.sh</code><span>Local web server with static site plus the <code>/api/*</code> download endpoints and the <code>/api/ollama/*</code> proxy.</span></div>
         <div class="file-item"><code>download_pdfs.py</code><span>PDF downloader, ledger and statistics; also usable from the command line.</span></div>
@@ -807,7 +819,8 @@
         <div class="note-card"><b>What “most downloaded” means</b><span>Each PDF in <code>downloads/</code> counts once for every category and topic of its paper. The most downloaded category and topic are the ones with the highest counts; a paper with two topics counts toward both.</span></div>
         <div class="note-card"><b>Dates and timezone</b><span>The Atlas started on December 19, 2026. Snapshots are dated by local day, and the daily refresh runs at 06:00 America/New_York. Publication dates come from arXiv and usually trail the snapshot by a day or two.</span></div>
         <div class="note-card"><b>Ollama is optional</b><span>The Atlas does not bundle an AI model. To summarize or chat, Ollama must be installed and running on your computer with at least one pulled model (for example <code>ollama pull qwen3.5:4b</code>). Start the Atlas with <code>./serve.sh</code> and open <code>http://localhost:8000</code>: the local server proxies to <code>http://127.0.0.1:11434</code> by default (set <code>OLLAMA_HOST</code> for another address), so your browser needs no CORS setup. The hosted page can try a direct call to Ollama, but browsers usually block HTTPS or <code>file://</code> pages from reaching <code>localhost</code>.</span></div>
-        <div class="note-card"><b>Private and offline-friendly</b><span>There are no accounts, trackers or external scripts. The graph library is bundled locally; the only network calls are to arXiv (for fetching and for PDFs/links), your hosting provider, and — only when you open the Ollama panel — the Ollama server on your own computer.</span></div>
+        <div class="note-card"><b>Private and offline-friendly</b><span>There are no accounts, trackers or external scripts. The graph library is bundled locally; the export PDF is generated in your browser. The only network calls are to arXiv (for fetching and for PDFs/links), your hosting provider, and — only when you open the Ollama panel — the Ollama server on your own computer.</span></div>
+        <div class="note-card"><b>Open source, MIT licensed</b><span>AI Research Atlas is released under the <a href="https://github.com/marlonbarrios/ai-research-atlas-daily/blob/mondrian/LICENSE">MIT License</a> © 2026 Marlon Barrios Solano. The license text is also included in the project's <a href="https://github.com/marlonbarrios/ai-research-atlas-daily/blob/mondrian/README.md#license">README</a>.</span></div>
       </div>
     </section>
 

@@ -26,9 +26,19 @@ The **same interactive site** works in three ways — online (served), locally s
 - **Daily day pages** — every snapshot gets its own standalone page and JSON; the **Snapshot** dropdown lists every day and works online, on `file://`, and with the local server.
 - **Slow ambient motion** — after the force layout settles, nodes drift by ~1–3 px on long, unrelated cycles; the drift pauses while dragging and honors `prefers-reduced-motion`.
 - **Light & dark themes** — toggle in the top bar; saved in the browser and applied to the network, details, trends and About page.
-- **Ollama summaries & chat** — connect from the top-bar **Ollama** button to Ollama on your computer, pick any installed model, and summarize or chat (streaming) about one selected paper, several ticked papers, the papers shown by your filters, or the whole snapshot.
+- **Ollama summaries & chat** — connect from the top-bar **Ollama** button to Ollama on your computer, pick any installed model, and summarize or chat (streaming) about papers you select in the network, one paper, the papers shown by your filters, or the whole snapshot. Shift-click papers in the network (or press **Add to Ollama selection** in a paper's details) to build the selection — picked papers get a violet ring and badge, and the top bar shows the count. The panel is a floating window you can drag by its header, recenter with a double-click, minimize, or close; **Download PDF** saves the whole conversation, with model and context details, as a PDF file.
 - **PDF saving + stats (local server)** — downloads PDFs for shown papers into `downloads/` and reports the most downloaded category and topic.
 - **About page** — explains what the Atlas is, how the pipeline works, and how to use it.
+
+## Screenshots
+
+| | |
+| --- | --- |
+| ![AI Research Atlas network with three papers selected for Ollama](screenshots/network.png) <br> **Daily network** — 351 papers, 24 topics, 492 links; three papers picked for Ollama (violet ring + check, top-bar count). | ![Picked papers in the network with the tooltip showing selection state](screenshots/network-selection.png) <br> **Picking in the network** — Shift-click (or Alt/⌘-click) papers to add or remove them; the tooltip confirms “✓ selected for Ollama”. |
+| ![Paper details with the In Ollama selection button](screenshots/paper-details.png) <br> **Paper details** — arXiv, PDF and DOI links, abstract, related actions, and **✓ In Ollama selection**. | ![Floating Ollama window with model, scope and paper picker](screenshots/ollama-setup.png) <br> **Floating Ollama window** — connect to local Ollama, choose a model, and set the context to selected papers, shown papers, or the whole snapshot. |
+| ![Ollama summary of three selected papers in the light theme](screenshots/ollama-light.png) <br> **Summaries & chat (light)** — a local model (`qwen2.5-coder:7b`) summarizes the three selected papers with headings and bullet lists. | ![The same conversation in the dark theme](screenshots/ollama-dark.png) <br> **Dark theme** — the same floating window in dark mode. |
+| ![Follow-up answer with the Download PDF button](screenshots/ollama-followup.png) <br> **Follow-up questions** — ask about the picked papers and press **Download PDF** to save the thread. | ![Exported conversation PDF opened in Chrome](screenshots/ollama-pdf.png) <br> **Conversation PDF** — the exported 2-page PDF (title, snapshot, model, papers in context, formatted replies) opened in Chrome. |
+| ![Mobile view of the floating Ollama window](screenshots/mobile-ollama.png) <br> **Mobile** — the floating window becomes a single-column sheet that fits the screen. | ![Mobile paper details with the In Ollama selection button](screenshots/mobile-details.png) <br> **Mobile selection** — open a paper and tap **Add to Ollama selection** to pick papers for Ollama on touch screens. |
 
 ## Using each mode
 
@@ -61,7 +71,12 @@ Open `site/index.html` directly, or any `site/days/<date>.html`. The latest snap
 
 ### Ollama summaries & chat (local AI)
 
-Open the **Ollama** panel from the top bar, press **Connect**, and pick one of the models installed in Ollama from the dropdown. Choose what to discuss — **Selected papers** (tick one or several in the picker, or use **Summarize with Ollama** / **Ask about this paper** inside a paper's details), **Shown by filters**, or **Whole snapshot** — then press **Summarize** or type a question. Long contexts are trimmed to fit the model (the panel says how many papers fit), replies stream token by token while the model writes, **Stop** cancels generation, **Clear** starts a fresh thread, and the endpoint and chosen model are remembered in the browser.
+Open the **Ollama** panel from the top bar, press **Connect**, and pick one of the models installed in Ollama from the dropdown. Choose what to discuss — **Selected papers** (the papers you picked), **Shown by filters**, or **Whole snapshot** — then press **Summarize** or type a question.
+
+- **Picking papers from the network:** Shift-click (or Alt/Option- or ⌘/Ctrl-click) any paper in the network to add or remove it from the Ollama selection without opening its details, or open a paper and press **＋ Add to Ollama selection**. Picked papers get a violet ring and check badge, the **Ollama** button shows how many are selected, and the picker inside the panel stays in sync. Adding a paper switches the context to **Selected papers**; **clear selected papers** empties it. You can keep picking while the AI window is open or minimized.
+- **Floating window:** the panel sits centered over the network instead of docking to the side, so you can still read details and pick papers behind it. Drag its header to move it, double-click the header to recenter, press **–** to minimize it to just its header, and **×** (or `Esc`) to close. On narrow screens it fills the workspace.
+- **Download the conversation as PDF:** once there are messages, press **Download PDF** to save the thread as `ai-research-atlas-ollama-<snapshot-date>.pdf` — a self-contained PDF (no external libraries) with the paper list in context, model name, roles and formatted replies.
+- **Reading the replies:** long contexts are trimmed to fit the model (the panel says how many papers fit), replies stream token by token while the model writes, **Stop** cancels generation, **Clear** starts a fresh thread, and the endpoint and chosen model are remembered in the browser.
 
 - **With `./serve.sh`** the local server proxies `/api/ollama/tags` and `/api/ollama/chat` to Ollama, so the page works with no browser CORS setup. The upstream defaults to `http://127.0.0.1:11434`; override it with `OLLAMA_HOST=http://host:port ./serve.sh`. `ATLAS_OLLAMA_TIMEOUT` (seconds, default `900`) caps a streaming request.
 - **On the static site** (GitHub Pages or `file://`) the panel can try a direct browser call to Ollama at `http://localhost:11434` (editable in the panel). This only works if Ollama allows the page's origin (`OLLAMA_ORIGINS=https://marlonbarrios.github.io`, or `OLLAMA_ORIGINS=*` on a trusted machine) **and** the browser lets the page reach `http://localhost` (some versions block it as mixed content or require local-network permission; `file://` pages send a `null` origin). If the direct call fails, the panel says so — run `./serve.sh` and open `http://localhost:8000`; the local proxy works reliably in every browser.
@@ -95,7 +110,7 @@ An optional local OpenCode automation can also run `./refresh.sh` on this Mac at
 | `topics.json` | 25 editable topics: names, colors and keywords (title matches weigh 4×, abstract 1×; score ≥ 3 required; max 2 topics per paper) |
 | `fetch_arxiv.py` | Fetches recent papers from the arXiv API → `data/raw/papers-<date>.json`, `data/raw/latest.json` |
 | `build_graph.py` | Tags papers, builds graph JSON, manifest, standalone day pages, latest `index.html`, and copies/fills `about.html` |
-| `template.html` | App shell (styles + force-graph app, Ollama summaries/chat panel; snapshot data is inlined at build time) |
+| `template.html` | App shell (styles + force-graph app, floating Ollama summaries/chat window with network selection and built-in PDF export; snapshot data is inlined at build time) |
 | `about.html` | About this project page (copied to `site/about.html` with live counts/dates) |
 | `site/` | Generated static site: `index.html`, `about.html`, `days/<date>.html`, `data/manifest.json`, `data/days/*.json`, `data/latest.json`, `lib/force-graph.min.js` |
 | `serve.py` / `serve.sh` | Local server: static site + `/api/health`, `/api/stats`, `/api/download`, `/api/download/status`, plus the Ollama proxy `/api/ollama/tags` and `/api/ollama/chat` |
@@ -104,6 +119,8 @@ An optional local OpenCode automation can also run `./refresh.sh` on this Mac at
 | `publish.sh` / `publish.conf.example` | Publishes `site/` to the `gh-pages` branch of `marlonbarrios/ai-research-atlas-daily`; optional overrides |
 | `.github/workflows/daily.yml` | GitHub Actions daily refresh at 06:00 America/New_York: fetch → build → publish `site/` to `gh-pages` |
 | `downloads/` | Saved PDFs + `ledger.json` (created by the first local download; local only) |
+| `screenshots/` | Screenshots used in this README (network selection, floating Ollama window, exported PDF, mobile) |
+| `LICENSE` | MIT license text |
 
 ## Categories
 
@@ -129,4 +146,28 @@ Edit `topics.json`, then run `python3 build_graph.py` to retag the latest snapsh
 
 - Tagging is keyword-based and deliberately transparent; papers that miss every topic fall back to **Other**.
 - The About page is in the top bar and sidebar in every mode (online at <https://marlonbarrios.github.io/ai-research-atlas-daily/about.html>, locally at `site/about.html`).
-- The site is static and has no trackers or external scripts. The only network calls are to arXiv (paper metadata and PDFs), your chosen hosting provider, and — only when you open the Ollama panel — an Ollama server on your own computer.
+- The site is static and has no trackers or external scripts. The only network calls are to arXiv (paper metadata and PDFs), your chosen hosting provider, and — only when you open the Ollama panel — an Ollama server on your own computer. The conversation PDF is generated entirely in your browser.
+
+## License
+
+MIT License
+
+Copyright (c) 2026 Marlon Barrios Solano
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

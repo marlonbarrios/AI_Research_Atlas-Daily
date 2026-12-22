@@ -80,6 +80,11 @@
     --details-bg: rgba(8, 14, 27, 0.93);
     --details-shadow: -18px 0 44px rgba(0, 0, 0, 0.28);
     --details-shadow-mobile: -22px 0 50px rgba(0, 0, 0, 0.5);
+    --ai-accent: #c084fc;
+    --ai-accent-strong: #a855f7;
+    --ai-accent-soft: rgba(168, 85, 247, 0.16);
+    --ai-border: rgba(168, 85, 247, 0.55);
+    --ai-shadow: 0 30px 86px rgba(0, 0, 0, 0.62), 0 0 0 1px rgba(168, 85, 247, 0.12);
     --note-bg: rgba(148, 163, 184, 0.06);
     --note-text: #a9bcd9;
     --item-bg: rgba(17, 29, 51, 0.6);
@@ -163,6 +168,11 @@
     --details-bg: rgba(252, 253, 255, 0.97);
     --details-shadow: -18px 0 44px rgba(15, 23, 42, 0.10);
     --details-shadow-mobile: -22px 0 50px rgba(15, 23, 42, 0.18);
+    --ai-accent: #7c3aed;
+    --ai-accent-strong: #7c3aed;
+    --ai-accent-soft: rgba(124, 58, 237, 0.10);
+    --ai-border: rgba(124, 58, 237, 0.45);
+    --ai-shadow: 0 28px 72px rgba(15, 23, 42, 0.26), 0 0 0 1px rgba(124, 58, 237, 0.08);
     --note-bg: rgba(15, 23, 42, 0.04);
     --note-text: #47566f;
     --item-bg: #ffffff;
@@ -282,6 +292,18 @@
   .top-btn:hover { border-color: var(--accent-border); }
   .top-btn.active { border-color: var(--accent-border); background: var(--accent-soft); color: var(--accent-ink); }
   .top-btn svg { flex: 0 0 auto; }
+  #ai-toggle { position: relative; }
+  #ai-toggle.has-picks { border-color: var(--ai-border); }
+  .ai-count {
+    position: absolute; top: -5px; right: -5px;
+    min-width: 17px; height: 17px; padding: 0 4px;
+    display: inline-grid; place-items: center;
+    border-radius: 999px; background: var(--ai-accent-strong); color: #ffffff;
+    font: 700 9.5px/1 var(--font); letter-spacing: 0;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    pointer-events: none;
+  }
+  .btn.ai-pick-btn.picked { border-color: var(--ai-border); background: var(--ai-accent-soft); color: var(--text-strong); }
   #filters-toggle { display: none; }
 
   /* ---------- layout ---------- */
@@ -411,6 +433,8 @@
   .ai-msg { border-radius: 11px; padding: 9px 11px; font-size: 12.5px; line-height: 1.62; overflow-wrap: anywhere; border: 1px solid var(--border-soft); }
   .ai-msg .ai-role { display: block; margin-bottom: 3px; font-size: 9.5px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--faint); }
   .ai-msg .ai-text { white-space: pre-wrap; }
+  .ai-msg .ai-text .ai-h { display: block; margin: 5px 0 1px; font-weight: 700; font-size: 13px; line-height: 1.45; color: var(--text-strong); letter-spacing: -0.005em; }
+  .ai-msg .ai-text .ai-h:first-child { margin-top: 0; }
   .ai-msg .ai-text code { font-family: var(--mono); font-size: 11px; background: var(--note-bg); padding: 0 3px; border-radius: 4px; }
   .ai-msg.user { background: var(--accent-soft); border-color: var(--accent-border); color: var(--text); }
   .ai-msg.assistant { background: var(--note-bg); color: var(--text-body); }
@@ -422,6 +446,60 @@
   .ai-compose .ai-row { margin-top: 8px; }
   .ai-ctx-line { font-size: 11px; line-height: 1.55; color: var(--faint); margin-top: 7px; }
   .ai-ctx-line b { color: var(--text-soft); font-weight: 600; }
+
+  /* Floating Ollama window: centered over the workspace, movable and minimizable. */
+  #ai {
+    --ai-dx: 0px; --ai-dy: 0px;
+    position: absolute; left: 50%; top: 50%;
+    transform: translate(calc(-50% + var(--ai-dx)), calc(-50% + var(--ai-dy)));
+    width: min(720px, calc(100% - 32px));
+    height: min(720px, calc(100% - 24px));
+    display: flex; flex-direction: column; min-height: 0;
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    background: var(--details-bg);
+    backdrop-filter: blur(18px);
+    box-shadow: var(--ai-shadow);
+    z-index: 39;
+    overflow: hidden;
+    animation: ai-in .16s ease-out;
+  }
+  #ai.collapsed { height: auto; }
+  #ai.collapsed #ai-body { display: none; }
+  #ai.dragging { animation: none; }
+  @keyframes ai-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  .ai-head {
+    flex: 0 0 auto; display: flex; align-items: center; gap: 8px;
+    padding: 10px 10px 10px 14px;
+    border-bottom: 1px solid var(--border-soft);
+    background: linear-gradient(180deg, var(--note-bg), transparent);
+    cursor: grab; user-select: none; -webkit-user-select: none; touch-action: none;
+  }
+  .ai-head.dragging { cursor: grabbing; }
+  .ai-head-title { display: flex; align-items: center; gap: 9px; min-width: 0; font-size: 13.5px; font-weight: 700; color: var(--text-strong); letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ai-head-title em { font-style: normal; font-weight: 500; color: var(--faint); }
+  .ai-head-mark { width: 26px; height: 26px; border-radius: 9px; flex: 0 0 auto; display: grid; place-items: center; font-size: 13px; color: #fff; background: linear-gradient(135deg, var(--ai-accent-strong), #6366f1); box-shadow: 0 4px 14px rgba(139, 92, 246, 0.35); }
+  .ai-head-chip { flex: 0 0 auto; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--ai-border); background: var(--ai-accent-soft); font-size: 10px; font-weight: 600; color: var(--text-soft); white-space: nowrap; }
+  .ai-head-hint { margin-left: auto; font-size: 10px; color: var(--faint); white-space: nowrap; }
+  .ai-head-actions { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+  .ai-head-btn {
+    width: 30px; height: 30px; border-radius: 50%;
+    border: 1px solid var(--border); background: var(--control-solid);
+    color: var(--overlay-text); font-size: 17px; line-height: 1; cursor: pointer;
+    display: grid; place-items: center; padding: 0;
+  }
+  .ai-head-btn:hover { border-color: var(--accent-border); color: var(--text-strong); }
+  #ai-body { flex: 1 1 auto; overflow-y: auto; padding: 12px 16px 18px; }
+  #ai .ai-status-row { margin: 0 0 10px; }
+  .ai-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); gap: 10px; align-items: start; }
+  .ai-grid > .ai-box { margin-top: 0; min-width: 0; }
+  .ai-pick-hint { margin-top: 8px; }
+  .ai-msg { padding: 10px 12px; }
+  .ai-compose { margin-top: 14px; }
+  .ai-compose .ai-row .btn.primary { padding-left: 14px; padding-right: 14px; }
 
   /* ---------- stage ---------- */
   #stage { flex: 1 1 auto; min-width: 0; position: relative; overflow: hidden; }
@@ -492,8 +570,8 @@
   .tt-up { color: var(--up-text); font-weight: 700; }
   .tt-down { color: var(--down-text); font-weight: 700; }
 
-  /* ---------- details + trends + Ollama drawers ---------- */
-  #details, #trends, #ai {
+  /* ---------- details + trends drawers ---------- */
+  #details, #trends {
     flex: 0 0 392px; width: 392px; max-width: 42vw;
     display: flex; flex-direction: column; min-height: 0;
     position: relative;
@@ -503,21 +581,20 @@
     z-index: 25;
     box-shadow: var(--details-shadow);
   }
-  #details-close, #trends-close, #ai-close {
+  #details-close, #trends-close {
     position: absolute; top: 12px; right: 12px; z-index: 2;
     width: 30px; height: 30px; border-radius: 50%;
     border: 1px solid var(--border); background: var(--control-solid);
     color: var(--overlay-text); font-size: 18px; line-height: 1; cursor: pointer;
     display: grid; place-items: center;
   }
-  #details-close:hover, #trends-close:hover, #ai-close:hover { border-color: var(--accent-border); color: var(--text-strong); }
+  #details-close:hover, #trends-close:hover { border-color: var(--accent-border); color: var(--text-strong); }
   #details-body { flex: 1 1 auto; overflow-y: auto; padding: 44px 20px 38px; }
   #trends-body { flex: 1 1 auto; overflow-y: auto; padding: 18px 20px 38px; }
-  #ai-body { flex: 1 1 auto; overflow-y: auto; padding: 18px 20px 34px; }
   .kicker { display: flex; align-items: center; gap: 7px; font-size: 10.5px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
   .kicker-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
-  #details h2, #trends h2, #ai h2 { margin: 9px 0 11px; font-size: 18.5px; line-height: 1.32; font-weight: 680; letter-spacing: -0.012em; color: var(--text-strong); }
-  #trends h2, #ai h2 { margin: 7px 30px 8px 0; }
+  #details h2, #trends h2 { margin: 9px 0 11px; font-size: 18.5px; line-height: 1.32; font-weight: 680; letter-spacing: -0.012em; color: var(--text-strong); }
+  #trends h2 { margin: 7px 30px 8px 0; }
   .pill-row { display: flex; flex-wrap: wrap; gap: 6px; }
   .pill {
     display: inline-flex; align-items: center; gap: 6px;
@@ -648,7 +725,7 @@
 
   /* ---------- responsive ---------- */
   @media (max-width: 1240px) {
-    #details, #trends, #ai { position: absolute; top: 0; right: 0; bottom: 0; width: min(400px, 100%); max-width: 100%; box-shadow: var(--details-shadow-mobile); }
+    #details, #trends { position: absolute; top: 0; right: 0; bottom: 0; width: min(400px, 100%); max-width: 100%; box-shadow: var(--details-shadow-mobile); }
   }
   @media (max-width: 1020px) {
     .brand-text p { display: none; }
@@ -692,8 +769,15 @@
     .legend { left: 9px; bottom: 9px; }
     .stat-grid { grid-template-columns: repeat(3, 1fr); }
     #details-body { padding: 44px 16px 34px; }
-    #trends-body, #ai-body { padding: 16px 16px 34px; }
-    #details h2, #trends h2, #ai h2 { font-size: 17px; }
+    #trends-body { padding: 16px 16px 34px; }
+    #details h2, #trends h2 { font-size: 17px; }
+    #ai { width: calc(100% - 16px); height: min(720px, calc(100% - 16px)); border-radius: 16px; }
+    #ai-body { padding: 10px 12px 16px; }
+    .ai-head { padding: 8px 8px 8px 12px; }
+    .ai-head-hint { display: none; }
+    .ai-head-actions { margin-left: auto; }
+    .ai-grid { grid-template-columns: 1fr; }
+    .ai-head-title em { display: none; }
   }
   @media (max-width: 600px) {
     .brand-text { display: none; }
@@ -730,9 +814,9 @@
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.6"></circle><path d="M12 11v5"></path><path d="M12 7.6h.01"></path></svg>
         <span class="btn-label">About</span>
       </a>
-      <button id="ai-toggle" class="top-btn" type="button" aria-label="Open Ollama summaries and chat" aria-expanded="false" title="Ollama — summarize or chat about papers with a local model">
+      <button id="ai-toggle" class="top-btn" type="button" aria-label="Open Ollama summaries and chat" aria-expanded="false" title="Ollama — summarize or chat about papers with a local model; shift-click papers in the network to add them">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"></path><path d="M19 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"></path></svg>
-        <span class="btn-label">Ollama</span><i id="ai-dot" class="ai-dot" aria-hidden="true"></i>
+        <span class="btn-label">Ollama</span><i id="ai-dot" class="ai-dot" aria-hidden="true"></i><span id="ai-picked-count" class="ai-count hidden" aria-hidden="true"></span>
       </button>
       <button id="trends-toggle" class="top-btn" type="button" aria-label="Open trends and relevance panel" aria-expanded="false" title="Trends &amp; relevance from the archive">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 17 9 11 13 15 21 7"></polyline><polyline points="15 7 21 7 21 13"></polyline></svg>
@@ -791,7 +875,7 @@
 
       <section class="panel">
         <button id="reset" class="btn" type="button">Reset filters</button>
-        <p class="hint">Drag to rearrange · scroll to zoom · click a paper for details, DOI and PDF links · click a topic to browse it. The Snapshot menu lists every generated day page.</p>
+        <p class="hint">Drag to rearrange · scroll to zoom · click a paper for details, DOI and PDF links · Shift-click a paper (or use Add to Ollama selection) to include papers in the Ollama context · click a topic to browse it. The Snapshot menu lists every generated day page.</p>
         <p class="hint"><a href="about.html" style="font-weight:600">About · how it works &amp; how to use it locally or online →</a></p>
         <p class="hint"><a href="https://github.com/marlonbarrios/ai-research-atlas-daily" target="_blank" rel="noopener" style="font-weight:600">GitHub repository ↗</a> · <a href="https://github.com/marlonbarrios/ai-research-atlas-daily/archive/refs/heads/mondrian.zip" style="font-weight:600">Download ZIP ↓</a></p>
       </section>
@@ -825,8 +909,19 @@
       <div id="trends-body"></div>
     </aside>
 
-    <aside id="ai" class="hidden" aria-label="Ollama summaries and chat">
-      <button id="ai-close" type="button" aria-label="Close Ollama panel">×</button>
+    <aside id="ai" class="hidden" role="dialog" aria-modal="false" aria-label="Ollama summaries and chat">
+      <div id="ai-head" class="ai-head" title="Drag to move · double-click to recenter">
+        <div class="ai-head-title">
+          <span class="ai-head-mark" aria-hidden="true">✦</span>
+          <span>Ollama</span><em>summaries &amp; chat</em>
+        </div>
+        <span id="ai-head-chip" class="ai-head-chip hidden"></span>
+        <span class="ai-head-hint" aria-hidden="true">drag to move</span>
+        <div class="ai-head-actions">
+          <button id="ai-min" class="ai-head-btn" type="button" aria-label="Minimize Ollama window" aria-expanded="true" title="Minimize window">–</button>
+          <button id="ai-close" class="ai-head-btn" type="button" aria-label="Close Ollama panel" title="Close">×</button>
+        </div>
+      </div>
       <div id="ai-body"></div>
     </aside>
   </div>
@@ -852,6 +947,7 @@
     themeToggle: $('theme-toggle'), legendLensUp: $('legend-lens-up'), legendLensOld: $('legend-lens-old'),
     dlNote: $('dl-note'), dlBatch: $('dl-batch'), dlProgress: $('dl-progress'), dlProgressBar: $('dl-progress-bar'), dlStats: $('dl-stats'),
     ai: $('ai'), aiBody: $('ai-body'), aiClose: $('ai-close'), aiToggle: $('ai-toggle'), aiDot: $('ai-dot'),
+    aiCount: $('ai-picked-count'), aiHead: $('ai-head'), aiMin: $('ai-min'), aiHeadChip: $('ai-head-chip'),
     search: $('search'), daySelect: $('day-select'), tagList: $('tag-list'), catList: $('cat-list'),
     statsNote: $('stats-note'), statPapers: $('stat-papers'), statTopics: $('stat-topics'), statLinks: $('stat-links'),
     reset: $('reset'), emptyReset: $('empty-reset'), tagsAll: $('tags-all'), tagsNone: $('tags-none'),
@@ -871,8 +967,8 @@
     dl: { api: null, checking: true, batch: null, stats: null, single: new Map() },
     ai: {
       status: 'idle', base: '', model: '', models: [], error: '', scope: 'shown', scopeKey: '',
-      picked: new Set(), pickFilter: '', messages: [], threadSig: '', busy: false, abort: null,
-      pending: null, runId: 0, els: null
+      picked: new Set(), pickFilter: '', messages: [], threadSig: '', threadCtx: null, busy: false, abort: null,
+      pending: null, runId: 0, els: null, pos: { x: 0, y: 0 }, collapsed: false
     }
   };
 
@@ -1078,7 +1174,15 @@
     .linkLineDash(function (l) { return l.type === 'tag-tag' ? [2.4, 3.4] : null; })
     .linkCurvature(function (l) { return l.type === 'tag-tag' ? 0.13 : 0; })
     .onNodeHover(function (node) { state.hoverId = node && node.id ? node.id : null; })
-    .onNodeClick(function (node) { if (node && node.id) focusNode(node.id, false); })
+    .onNodeClick(function (node, ev) {
+      if (!node || !node.id) return;
+      if (node.type === 'paper' && ev && (ev.shiftKey || ev.altKey || ev.metaKey)) {
+        if (ev.preventDefault) ev.preventDefault();
+        toggleAiPick(node.id);
+        return;
+      }
+      focusNode(node.id, false);
+    })
     .onBackgroundClick(function () { clearSelection(); })
     .onZoom(function (t) { if (t && t.k) state.renderScale = t.k; })
     .onNodeDrag(suspendAmbient)
@@ -1627,7 +1731,6 @@
     var node = state.byId.get(id);
     if (!node) return;
     closeTrends();
-    closeAi();
     state.selectedId = id;
     state.focusCache = null;
     renderDetails();
@@ -1737,6 +1840,13 @@
     if (state.dl.single.has(p.arxiv_id)) dlBtn.disabled = true;
     dlBtn.addEventListener('click', function () { downloadSingle(p, dlBtn); });
     actions.appendChild(dlBtn);
+    var pickBtn = el('button', 'btn ai-pick-btn');
+    pickBtn.type = 'button';
+    pickBtn.id = 'ai-pick-btn';
+    pickBtn.setAttribute('data-paper-id', p.id);
+    pickBtn.setAttribute('aria-pressed', 'false');
+    pickBtn.addEventListener('click', function () { toggleAiPick(p.id); });
+    actions.appendChild(pickBtn);
     var aiSumBtn = el('button', 'btn', 'Summarize with Ollama');
     aiSumBtn.type = 'button';
     aiSumBtn.title = 'Open the Ollama panel and summarize this paper with a local model';
@@ -1748,6 +1858,7 @@
     aiChatBtn.addEventListener('click', function () { openAiForPaper(p, 'chat'); });
     actions.appendChild(aiChatBtn);
     body.appendChild(actions);
+    updateAiPickButton();
 
     var authors = p.authors || [];
     var authorText = authors.slice(0, 18).join(', ') + (authors.length > 18 ? ', +' + (authors.length - 18) + ' more' : '');
@@ -2619,6 +2730,38 @@
     }
     ctx.globalAlpha = 1;
 
+    // Papers ticked for the Ollama context get a violet ring + check badge.
+    if (state.ai && state.ai.picked && state.ai.picked.has(node.id)) {
+      var pcol = currentTheme() === 'light' ? '#7c3aed' : '#c084fc';
+      ctx.save();
+      ctx.globalAlpha = faded ? 0.55 : 1;
+      ctx.beginPath();
+      ctx.arc(node.x, node.y, r + 5.4 * px, 0, TAU);
+      ctx.lineWidth = 2.1 * px;
+      ctx.strokeStyle = pcol;
+      ctx.stroke();
+      var bx = node.x + r * 0.82 + 3 * px;
+      var by = node.y - r * 0.82 - 3 * px;
+      var br = 6.4 * px;
+      ctx.beginPath();
+      ctx.arc(bx, by, br, 0, TAU);
+      ctx.fillStyle = pcol;
+      ctx.fill();
+      ctx.lineWidth = 1.4 * px;
+      ctx.strokeStyle = '#ffffff';
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(bx - 2.9 * px, by + 0.15 * px);
+      ctx.lineTo(bx - 0.9 * px, by + 2.2 * px);
+      ctx.lineTo(bx + 3.1 * px, by - 2.2 * px);
+      ctx.lineWidth = 1.75 * px;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = '#ffffff';
+      ctx.stroke();
+      ctx.restore();
+    }
+
     if (!faded && !lensOld && (scale >= 2.2 || (hot && scale >= 0.8))) {
       drawPaperTitle(node, ctx, px, r, hot);
     }
@@ -2714,9 +2857,12 @@
       var col = themeColor((t && t.color) || '#94a3b8');
       return '<span class="tt-tag"><i style="background:' + escapeHtml(col) + '"></i>' + escapeHtml(name) + '</span>';
     }).join('');
+    var picked = !!(state.ai && state.ai.picked && state.ai.picked.has(node.id));
     return '<div class="tt"><div class="tt-title">' + escapeHtml(node.title) + '</div>' +
       '<div class="tt-tags">' + chips + '</div>' +
-      '<div class="tt-hint">arXiv:' + escapeHtml(node.arxiv_id) + ' · click for details and DOI links</div></div>';
+      '<div class="tt-hint">arXiv:' + escapeHtml(node.arxiv_id) + ' · ' +
+      (picked ? '<span class="tt-up">✓ selected for Ollama</span> · ' : '') +
+      'click for details · Shift-click to ' + (picked ? 'remove from' : 'add to') + ' Ollama</div></div>';
   }
 
   /* ---------------- Ollama: local summaries & chat ---------------- */
@@ -2748,12 +2894,16 @@
     els.ai.classList.add('hidden');
     els.aiToggle.classList.remove('active');
     els.aiToggle.setAttribute('aria-expanded', 'false');
+    aiSetCollapsed(false, true);
+    aiResetPos();
+    aiUpdateBadge();
   }
   function openAi() {
     if (!els.ai) return;
-    clearSelection();
     closeTrends();
     els.app.classList.remove('sidebar-open');
+    aiSetCollapsed(false, true);
+    aiResetPos();
     els.ai.classList.remove('hidden');
     els.aiToggle.classList.add('active');
     els.aiToggle.setAttribute('aria-expanded', 'true');
@@ -2762,8 +2912,151 @@
     if (state.ai.status === 'idle') aiConnect(true);
   }
   function toggleAi() {
+    if (isAiOpen() && state.ai.collapsed) { aiSetCollapsed(false); return; }
     if (isAiOpen()) closeAi();
     else openAi();
+  }
+  function aiSetCollapsed(on, silent) {
+    if (!els.ai) return;
+    var was = !!state.ai.collapsed;
+    state.ai.collapsed = !!on;
+    els.ai.classList.toggle('collapsed', state.ai.collapsed);
+    if (els.aiMin) {
+      els.aiMin.textContent = state.ai.collapsed ? '▢' : '–';
+      els.aiMin.title = state.ai.collapsed ? 'Restore window' : 'Minimize window';
+      els.aiMin.setAttribute('aria-label', state.ai.collapsed ? 'Restore Ollama window' : 'Minimize Ollama window');
+      els.aiMin.setAttribute('aria-expanded', state.ai.collapsed ? 'false' : 'true');
+    }
+    if (was && !state.ai.collapsed && !silent) aiResetPos();
+  }
+  function aiApplyPos() {
+    if (!els.ai) return;
+    els.ai.style.setProperty('--ai-dx', (state.ai.pos.x || 0) + 'px');
+    els.ai.style.setProperty('--ai-dy', (state.ai.pos.y || 0) + 'px');
+  }
+  function aiResetPos() {
+    state.ai.pos.x = 0;
+    state.ai.pos.y = 0;
+    aiApplyPos();
+  }
+  function initAiDrag() {
+    if (!els.aiHead || !els.ai) return;
+    var drag = null;
+    els.aiHead.addEventListener('pointerdown', function (ev) {
+      if (ev.button !== 0 || (ev.target && ev.target.closest && ev.target.closest('button'))) return;
+      if (window.matchMedia && window.matchMedia('(max-width: 720px)').matches) return;
+      var rect = els.ai.getBoundingClientRect();
+      var ws = els.app ? els.app.querySelector('#workspace') : null;
+      var wr = ws ? ws.getBoundingClientRect() : { top: 0, left: 0, right: window.innerWidth, bottom: window.innerHeight };
+      drag = {
+        id: ev.pointerId, sx: ev.clientX, sy: ev.clientY,
+        ox: state.ai.pos.x || 0, oy: state.ai.pos.y || 0,
+        minX: (wr.left + 8) - rect.left, maxX: (wr.right - 8) - rect.right,
+        minY: (wr.top + 8) - rect.top, maxY: (wr.bottom - 8) - rect.bottom
+      };
+      els.ai.classList.add('dragging');
+      els.aiHead.classList.add('dragging');
+      try { els.aiHead.setPointerCapture(ev.pointerId); } catch (e) { /* ignore */ }
+      ev.preventDefault();
+    });
+    els.aiHead.addEventListener('pointermove', function (ev) {
+      if (!drag || ev.pointerId !== drag.id) return;
+      var nx = drag.ox + (ev.clientX - drag.sx);
+      var ny = drag.oy + (ev.clientY - drag.sy);
+      var loX = Math.min(drag.minX, drag.maxX), hiX = Math.max(drag.minX, drag.maxX);
+      var loY = Math.min(drag.minY, drag.maxY), hiY = Math.max(drag.minY, drag.maxY);
+      state.ai.pos.x = Math.round(Math.max(loX, Math.min(hiX, nx)));
+      state.ai.pos.y = Math.round(Math.max(loY, Math.min(hiY, ny)));
+      aiApplyPos();
+    });
+    function endDrag(ev) {
+      if (!drag || (ev && ev.pointerId !== drag.id)) return;
+      drag = null;
+      els.ai.classList.remove('dragging');
+      els.aiHead.classList.remove('dragging');
+    }
+    els.aiHead.addEventListener('pointerup', endDrag);
+    els.aiHead.addEventListener('pointercancel', endDrag);
+    els.aiHead.addEventListener('dblclick', function (ev) {
+      if (ev.target && ev.target.closest && ev.target.closest('button')) return;
+      aiResetPos();
+    });
+    window.addEventListener('resize', function () {
+      if (isAiOpen() && (state.ai.pos.x || state.ai.pos.y)) aiResetPos();
+    });
+  }
+  function aiUpdateBadge() {
+    var n = state.ai.picked ? state.ai.picked.size : 0;
+    if (els.aiCount) {
+      els.aiCount.textContent = n > 99 ? '99+' : String(n);
+      els.aiCount.classList.toggle('hidden', !n);
+    }
+    if (els.aiHeadChip) {
+      els.aiHeadChip.textContent = n + ' selected';
+      els.aiHeadChip.classList.toggle('hidden', !n);
+    }
+    if (els.aiToggle) {
+      els.aiToggle.classList.toggle('has-picks', !!n);
+      els.aiToggle.setAttribute('aria-label', 'Open Ollama summaries and chat' + (n ? ' — ' + n + ' paper' + (n === 1 ? '' : 's') + ' selected for context' : ''));
+    }
+  }
+  function updateAiPickButton() {
+    var btn = document.getElementById('ai-pick-btn');
+    if (!btn) return;
+    var id = btn.getAttribute('data-paper-id');
+    var on = !!id && state.ai.picked.has(id);
+    btn.classList.toggle('picked', on);
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    btn.textContent = on ? '✓ In Ollama selection' : '＋ Add to Ollama selection';
+    btn.title = on
+      ? 'Remove this paper from the Ollama context'
+      : 'Include this paper in the Ollama context (Shift-click papers in the network to toggle them quickly)';
+    btn.disabled = !!state.ai.busy;
+  }
+  function aiSetPicked(id, on) {
+    if (!id) return false;
+    var p = state.byId.get(id);
+    if (!p || p.type !== 'paper') return false;
+    if (state.ai.busy) {
+      showToast('Wait for Ollama to finish (or press Stop) before changing the selected papers.');
+      return false;
+    }
+    if (on) {
+      state.ai.picked.add(id);
+      state.ai.scope = 'picked';
+    } else {
+      state.ai.picked.delete(id);
+    }
+    var a = state.ai.els;
+    if (a) {
+      var cbs = a.pickList.querySelectorAll('input[type="checkbox"]');
+      for (var i = 0; i < cbs.length; i++) {
+        if (cbs[i].getAttribute('data-paper-id') === id) cbs[i].checked = !!on;
+      }
+    }
+    updateAiPickButton();
+    updateAiUI();
+    return true;
+  }
+  function toggleAiPick(id) {
+    if (state.ai.busy) return false;
+    var on = !state.ai.picked.has(id);
+    if (!aiSetPicked(id, on)) return false;
+    var n = state.ai.picked.size;
+    showToast(on
+      ? 'Added to Ollama context · ' + n + ' selected' + (isAiOpen() ? '' : ' — open Ollama to summarize or ask.')
+      : 'Removed from Ollama context' + (n ? ' · ' + n + ' selected' : ''));
+    return true;
+  }
+  function aiClearPicked() {
+    if (state.ai.busy) {
+      showToast('Wait for Ollama to finish (or press Stop) before changing the selected papers.');
+      return;
+    }
+    state.ai.picked = new Set();
+    if (state.ai.els) renderAiPicker();
+    updateAiPickButton();
+    updateAiUI();
   }
   function openAiForPaper(p, mode) {
     state.ai.picked = new Set([p.id]);
@@ -2812,6 +3105,7 @@
     state.ai.pending = null;
     state.ai.messages = [];
     state.ai.threadSig = '';
+    state.ai.threadCtx = null;
     if (a) { renderAiMessages(); updateAiUI(); }
   }
 
@@ -2826,6 +3120,7 @@
     state.ai.pickFilter = '';
     state.ai.messages = [];
     state.ai.threadSig = '';
+    state.ai.threadCtx = null;
     if (a) {
       a.pickFilter.value = '';
       renderAiPicker();
@@ -2989,11 +3284,29 @@
     });
   }
 
-  function renderMarkdownLite(text) {
-    var s = escapeHtml(text || '');
-    s = s.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
+  function mdInline(escaped) {
+    var s = escaped.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
     s = s.replace(/`([^`\n]+)`/g, '<code>$1</code>');
     return s;
+  }
+  function renderMarkdownLite(text) {
+    var lines = String(text || '').split('\n');
+    var out = [];
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i];
+      var h = line.match(/^\s{0,3}#{1,6}\s+(.*?)\s*#*\s*$/);
+      if (h) {
+        out.push('<span class="ai-h">' + mdInline(escapeHtml(h[1])) + '</span>');
+        continue;
+      }
+      var b = line.match(/^(\s*)[-*]\s+(.*)$/);
+      if (b) {
+        out.push(b[1] + '\u2022 ' + mdInline(escapeHtml(b[2])));
+        continue;
+      }
+      out.push(mdInline(escapeHtml(line)));
+    }
+    return out.join('\n');
   }
 
   function aiScopeCounts() {
@@ -3008,6 +3321,8 @@
 
   function updateAiUI() {
     aiUpdateDot();
+    aiUpdateBadge();
+    updateAiPickButton();
     var a = state.ai.els;
     if (!a) return;
     a.stext.textContent = aiStatusText();
@@ -3061,6 +3376,8 @@
     a.pickFilter.disabled = busy;
     a.pickClear.disabled = busy;
     a.pickClear.style.display = state.ai.picked.size ? '' : 'none';
+    var pcbs = a.pickList.querySelectorAll('input[type="checkbox"]');
+    for (var pi = 0; pi < pcbs.length; pi++) pcbs[pi].disabled = busy;
 
     var desc;
     if (state.ai.scope === 'picked') desc = c.picked + ' selected paper' + (c.picked === 1 ? '' : 's');
@@ -3074,6 +3391,7 @@
     a.sum.disabled = busy || connecting || state.ai.status !== 'ready' || !c.total;
     a.send.disabled = busy || connecting || state.ai.status !== 'ready';
     a.clear.disabled = busy || connecting || !state.ai.messages.length;
+    a.download.disabled = busy || connecting || !state.ai.messages.length;
     a.ta.disabled = busy;
     a.stop.classList.toggle('hidden', !busy);
     a.stop.disabled = !busy;
@@ -3125,8 +3443,6 @@
     if (state.ai.els) { updateAiUI(); return; }
     var body = els.aiBody;
     body.textContent = '';
-    body.appendChild(kickerEl('#a855f7', 'Local AI · Ollama'));
-    body.appendChild(el('h2', null, 'Summaries & chat'));
 
     var status = el('div', 'ai-status-row');
     var dot = el('i', 'ai-dot');
@@ -3159,7 +3475,6 @@
     var setupNote = el('p', 'ai-note',
       'Uses Ollama running on this computer. Reliable access: run ./serve.sh and open http://localhost:8000 — its local proxy avoids CORS and local-network blocks. Direct calls from this page need Ollama to allow the origin (OLLAMA_ORIGINS) and browser local-network permission.');
     conn.append(proxyNote, urlRow, modelRow, errBox, setupNote);
-    body.appendChild(conn);
 
     // Context
     var ctxBox = el('div', 'ai-box');
@@ -3181,9 +3496,12 @@
     var pickClear = el('button', 'link-btn', 'clear selected papers');
     pickClear.type = 'button';
     pickClear.style.marginTop = '6px';
+    var pickHint = el('p', 'ai-note ai-pick-hint', 'Tip: Shift-click papers in the network — or open a paper and press “Add to Ollama selection” — to add or remove them here.');
     var ctxLine = el('div', 'ai-ctx-line');
-    ctxBox.append(pickFilter, pickBox, pickClear, ctxLine);
-    body.appendChild(ctxBox);
+    ctxBox.append(pickFilter, pickBox, pickClear, pickHint, ctxLine);
+    var grid = el('div', 'ai-grid');
+    grid.append(conn, ctxBox);
+    body.appendChild(grid);
 
     // Conversation
     var msgs = el('div', 'ai-messages');
@@ -3207,7 +3525,10 @@
     stopBtn.classList.add('hidden');
     var clearBtn = el('button', 'btn', 'Clear');
     clearBtn.type = 'button';
-    row.append(sumBtn, sendBtn, stopBtn, clearBtn);
+    var dlBtn = el('button', 'btn', 'Download PDF');
+    dlBtn.type = 'button';
+    dlBtn.title = 'Download this conversation as a PDF file';
+    row.append(sumBtn, sendBtn, stopBtn, clearBtn, dlBtn);
     var busyNote = el('p', 'ai-note hidden', 'Ollama is generating on your computer. First token can take a few seconds; press Stop to cancel.');
     compose.append(ta, row, busyNote);
     body.appendChild(compose);
@@ -3218,7 +3539,7 @@
       dot: dot, stext: stext, proxyNote: proxyNote, urlRow: urlRow, url: urlInput, connect: connectBtn,
       model: modelSelect, err: errBox, setup: setupNote, scope: scopeSelect, pickFilter: pickFilter,
       pickList: pickList, pickClear: pickClear, ctxLine: ctxLine, msgs: msgs, ta: ta,
-      sum: sumBtn, send: sendBtn, stop: stopBtn, clear: clearBtn, busyNote: busyNote
+      sum: sumBtn, send: sendBtn, stop: stopBtn, clear: clearBtn, download: dlBtn, busyNote: busyNote
     };
 
     connectBtn.addEventListener('click', function () { aiConnect(false); });
@@ -3238,28 +3559,19 @@
       state.ai.pickFilter = pickFilter.value;
       renderAiPicker();
     });
-    pickClear.addEventListener('click', function () {
-      state.ai.picked = new Set();
-      renderAiPicker();
-      updateAiUI();
-    });
+    pickClear.addEventListener('click', aiClearPicked);
     pickList.addEventListener('change', function (ev) {
       var cb = ev.target;
       if (!cb || cb.type !== 'checkbox') return;
       var pid = cb.getAttribute('data-paper-id');
       if (!pid) return;
-      if (cb.checked) {
-        state.ai.picked.add(pid);
-        state.ai.scope = 'picked';
-      } else {
-        state.ai.picked.delete(pid);
-      }
-      updateAiUI();
+      if (!aiSetPicked(pid, cb.checked)) cb.checked = state.ai.picked.has(pid);
     });
     sumBtn.addEventListener('click', function () { aiGenerate('summary'); });
     sendBtn.addEventListener('click', function () { aiGenerate('chat'); });
     stopBtn.addEventListener('click', aiStop);
     clearBtn.addEventListener('click', aiClearThread);
+    dlBtn.addEventListener('click', aiDownloadPdf);
     ta.addEventListener('keydown', function (ev) {
       if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); aiGenerate('chat'); }
     });
@@ -3386,6 +3698,18 @@
     };
   }
 
+  function aiSnapshotCtx(ctx) {
+    var papers = null;
+    if (ctx.pool && ctx.pool.length <= 12) {
+      // Keep the exact papers so the exported PDF can list its provenance.
+      papers = ctx.pool.map(function (p) { return { arxiv_id: p.arxiv_id, title: p.title }; });
+    }
+    return {
+      label: ctx.label, included: ctx.included, total: ctx.total, sig: ctx.sig,
+      model: state.ai.model || '', papers: papers
+    };
+  }
+
   function aiSystemPrompt(ctx) {
     return 'You are an AI research assistant embedded in "AI Research Atlas", an interactive map of recent arXiv AI/ML papers. ' +
       'You are helping the user with ' + ctx.label + ' from the ' + (state.date || '') + ' snapshot.\n\n' +
@@ -3493,6 +3817,7 @@
     }
     var ctx = aiBuildContext();
     if (!ctx.total) { showToast('No papers in the current context.'); return; }
+    state.ai.threadCtx = aiSnapshotCtx(ctx);
     var typed = '';
     if (kind === 'chat') {
       typed = a.ta.value.trim();
@@ -3572,10 +3897,324 @@
     })();
   }
 
+  /* ---------------- AI conversation PDF export (self-contained, no libraries) ---------------- */
+
+  // Standard Helvetica / Helvetica-Bold advance widths for ASCII 32..126 (per 1000 units).
+  var PDF_HELV = [278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584];
+  var PDF_HELV_B = [278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584];
+  var PDF_CP1252 = {
+    0x20AC: 0x80, 0x201A: 0x82, 0x0192: 0x83, 0x201E: 0x84, 0x2026: 0x85, 0x2020: 0x86, 0x2021: 0x87,
+    0x02C6: 0x88, 0x2030: 0x89, 0x0160: 0x8A, 0x2039: 0x8B, 0x0152: 0x8C, 0x017D: 0x8E, 0x2018: 0x91,
+    0x2019: 0x92, 0x201C: 0x93, 0x201D: 0x94, 0x2022: 0x95, 0x2013: 0x96, 0x2014: 0x97, 0x02DC: 0x98,
+    0x2122: 0x99, 0x0161: 0x9A, 0x203A: 0x9B, 0x0153: 0x9C, 0x017E: 0x9E, 0x0178: 0x9F
+  };
+  var PDF_ASCII_FALLBACK = {
+    0x2192: '->', 0x2190: '<-', 0x2194: '<->', 0x21D2: '=>', 0x21D0: '<=', 0x2264: '<=', 0x2265: '>=',
+    0x2260: '!=', 0x2248: '~', 0x2212: '-', 0x2010: '-', 0x2011: '-', 0x2012: '-', 0x2217: '*',
+    0x22C5: '.', 0x2219: '.', 0x00AD: '', 0x200B: '', 0x200C: '', 0x200D: '', 0x2060: '', 0xFE0F: '', 0xFEFF: '',
+    0x03B1: 'alpha', 0x03B2: 'beta', 0x03B3: 'gamma', 0x03B4: 'delta', 0x03B5: 'epsilon', 0x03B6: 'zeta',
+    0x03B7: 'eta', 0x03B8: 'theta', 0x03B9: 'iota', 0x03BA: 'kappa', 0x03BB: 'lambda', 0x03BC: 'mu',
+    0x03BD: 'nu', 0x03BE: 'xi', 0x03C0: 'pi', 0x03C1: 'rho', 0x03C3: 'sigma', 0x03C4: 'tau',
+    0x03C5: 'upsilon', 0x03C6: 'phi', 0x03C7: 'chi', 0x03C8: 'psi', 0x03C9: 'omega',
+    0x0391: 'Alpha', 0x0392: 'Beta', 0x0393: 'Gamma', 0x0394: 'Delta', 0x0398: 'Theta', 0x039B: 'Lambda',
+    0x039E: 'Xi', 0x03A0: 'Pi', 0x03A3: 'Sigma', 0x03A6: 'Phi', 0x03A8: 'Psi', 0x03A9: 'Omega',
+    0x2211: 'sum', 0x220F: 'prod', 0x222B: 'integral', 0x2202: 'd', 0x2207: 'grad', 0x221A: 'sqrt',
+    0x221E: 'inf', 0x2208: 'in', 0x2209: 'notin', 0x2282: 'subset', 0x2286: 'subseteq', 0x222A: 'union',
+    0x2229: 'intersect', 0x2205: 'empty', 0x211D: 'R', 0x2115: 'N', 0x2124: 'Z', 0x211A: 'Q', 0x2102: 'C',
+    0x2245: '~=', 0x2261: '=', 0x2272: '<=', 0x2273: '>=', 0x221D: 'prop', 0x2032: "'", 0x2033: '"',
+    0x00AB: '"', 0x00BB: '"', 0x2028: ' ', 0x2029: ' '
+  };
+
+  function pdfPad2(n) { return n < 10 ? '0' + n : String(n); }
+
+  // Convert arbitrary Unicode text to a WinAnsi-compatible binary string (char codes 0..255).
+  function pdfSafe(value) {
+    var s = String(value == null ? '' : value), out = '';
+    for (var i = 0; i < s.length; i++) {
+      var cp = s.charCodeAt(i);
+      if (cp === 10 || cp === 13 || cp === 9) { out += ' '; continue; }
+      if (cp >= 0x20 && cp <= 0x7E) { out += s.charAt(i); continue; }
+      if (cp === 0xA0) { out += ' '; continue; }
+      if (cp >= 0xA1 && cp <= 0xFF) { out += String.fromCharCode(cp); continue; }
+      if (PDF_CP1252[cp] != null) { out += String.fromCharCode(PDF_CP1252[cp]); continue; }
+      if (PDF_ASCII_FALLBACK[cp] != null) { out += PDF_ASCII_FALLBACK[cp]; continue; }
+      if (cp >= 0xD800 && cp <= 0xDBFF) { i++; continue; } // skip emoji / astral surrogate pairs
+    }
+    return out;
+  }
+  function pdfSafeWidth(s, size, bold) {
+    var table = bold ? PDF_HELV_B : PDF_HELV, w = 0;
+    for (var i = 0; i < s.length; i++) {
+      var c = s.charCodeAt(i);
+      w += (c >= 32 && c <= 126) ? table[c - 32] : 556;
+    }
+    return w * size / 1000;
+  }
+  function pdfEsc(s) { return String(s).replace(/[\\()]/g, '\\$&'); }
+  function pdfRgb(hex) {
+    var h = String(hex || '').replace('#', '');
+    if (h.length === 3) h = h.charAt(0) + h.charAt(0) + h.charAt(1) + h.charAt(1) + h.charAt(2) + h.charAt(2);
+    var n = parseInt(h, 16);
+    if (!isFinite(n)) n = 0;
+    return (((n >> 16) & 255) / 255).toFixed(3) + ' ' + (((n >> 8) & 255) / 255).toFixed(3) + ' ' + ((n & 255) / 255).toFixed(3);
+  }
+  function pdfInlineRuns(line) {
+    var out = [];
+    String(line || '').split(/(\*\*[^*]+\*\*|`[^`]+`)/g).forEach(function (part) {
+      if (!part) return;
+      if (part.length >= 4 && part.slice(0, 2) === '**' && part.slice(-2) === '**') out.push({ text: pdfSafe(part.slice(2, -2)), bold: true });
+      else if (part.length >= 2 && part.charAt(0) === '`' && part.charAt(part.length - 1) === '`') out.push({ text: pdfSafe(part.slice(1, -1)), bold: false });
+      else out.push({ text: pdfSafe(part), bold: false });
+    });
+    return out;
+  }
+  function pdfWrapRuns(runs, maxW, size) {
+    var tokens = [];
+    runs.forEach(function (run) {
+      String(run.text || '').split(/(\s+)/).forEach(function (part) {
+        if (!part) return;
+        if (/^\s+$/.test(part)) {
+          if (tokens.length) tokens[tokens.length - 1].spaceAfter = true;
+        } else {
+          tokens.push({ text: part, bold: !!run.bold, spaceAfter: false });
+        }
+      });
+    });
+    var lines = [], line = [], lineW = 0, pendingSpace = false;
+    var spaceW = pdfSafeWidth(' ', size, false);
+    function pushLine() {
+      if (line.length) { lines.push(line); line = []; lineW = 0; }
+      pendingSpace = false;
+    }
+    tokens.forEach(function (tok) {
+      var wW = pdfSafeWidth(tok.text, size, tok.bold);
+      var sp = (line.length && pendingSpace) ? spaceW : 0;
+      if (line.length && lineW + sp + wW > maxW) pushLine();
+      sp = (line.length && pendingSpace) ? spaceW : 0;
+      if (wW <= maxW - sp) {
+        line.push({ text: tok.text, bold: tok.bold, spaceBefore: sp > 0 });
+        lineW += sp + wW;
+      } else {
+        var rest = tok.text;
+        while (rest.length) {
+          sp = (line.length && pendingSpace) ? spaceW : 0;
+          var avail = maxW - lineW - sp;
+          var n = 1;
+          while (n < rest.length && pdfSafeWidth(rest.slice(0, n + 1), size, tok.bold) <= avail) n++;
+          line.push({ text: rest.slice(0, n), bold: tok.bold, spaceBefore: sp > 0 });
+          lineW += sp + pdfSafeWidth(rest.slice(0, n), size, tok.bold);
+          rest = rest.slice(n);
+          if (rest.length) pushLine();
+        }
+      }
+      pendingSpace = tok.spaceAfter;
+    });
+    pushLine();
+    return lines;
+  }
+
+  function buildAiPdfBytes() {
+    var ai = state.ai;
+    var msgs = (ai.messages || []).filter(function (m) { return m && m.content && String(m.content).trim(); });
+    var tc = ai.threadCtx || null;
+    var ctxLabel = tc && tc.label ? tc.label : '';
+    var ctxPapers = (tc && tc.papers) ? tc.papers : [];
+    var modelName = '';
+    for (var mi = msgs.length - 1; mi >= 0; mi--) {
+      if (msgs[mi].role === 'assistant' && msgs[mi].model) { modelName = msgs[mi].model; break; }
+    }
+    if (!modelName) modelName = ai.model || '';
+    var snapDate = state.date || '';
+    var now = new Date();
+    var months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    var exportStr = months[now.getMonth()] + ' ' + now.getDate() + ', ' + now.getFullYear() + ', ' + pdfPad2(now.getHours()) + ':' + pdfPad2(now.getMinutes());
+
+    var W = 612, H = 792, MX = 52, MT = 54, MB = 58, CW = W - MX * 2;
+    var COL = {
+      ink: pdfRgb('#0f172a'), body: pdfRgb('#1f2937'), muted: pdfRgb('#64748b'),
+      accent: pdfRgb('#7c3aed'), user: pdfRgb('#0369a1'), rule: pdfRgb('#e2e8f0'), error: pdfRgb('#b91c1c')
+    };
+    var pages = [], cur = '', y = H - MT;
+
+    function fmt(n) { return (Math.round(n * 100) / 100).toString(); }
+    function rectFill(x, yy, w, h, color) {
+      cur += color + ' rg ' + fmt(x) + ' ' + fmt(yy) + ' ' + fmt(w) + ' ' + fmt(h) + ' re f\n';
+    }
+    function rule(x1, yy, x2, color, width) {
+      cur += color + ' RG ' + fmt(width) + ' w ' + fmt(x1) + ' ' + fmt(yy) + ' m ' + fmt(x2) + ' ' + fmt(yy) + ' l S\n';
+    }
+    function drawText(safeText, x, yy, size, bold, color, alignRight) {
+      if (alignRight) x -= pdfSafeWidth(safeText, size, bold);
+      cur += color + ' rg BT /' + (bold ? 'F2' : 'F1') + ' ' + fmt(size) + ' Tf 1 0 0 1 ' + fmt(x) + ' ' + fmt(yy) + ' Tm (' + pdfEsc(safeText) + ') Tj ET\n';
+    }
+    function startPage() {
+      if (cur) pages.push(cur);
+      cur = '';
+      y = H - MT;
+    }
+    function ensure(space) {
+      if (y - space < MB) startPage();
+    }
+    function drawWrappedLine(line, x, yy, size, color) {
+      var segs = [], seg = null, cx = x, spaceW = pdfSafeWidth(' ', size, false);
+      line.forEach(function (w) {
+        if (w.spaceBefore) {
+          cx += spaceW;
+          if (seg && seg.bold === w.bold) seg.text += ' ';
+        }
+        if (seg && seg.bold === w.bold) seg.text += w.text;
+        else { seg = { x: cx, text: w.text, bold: w.bold }; segs.push(seg); }
+        cx += pdfSafeWidth(w.text, size, w.bold);
+      });
+      segs.forEach(function (s) {
+        cur += color + ' rg BT /' + (s.bold ? 'F2' : 'F1') + ' ' + fmt(size) + ' Tf 1 0 0 1 ' + fmt(s.x) + ' ' + fmt(yy) + ' Tm (' + pdfEsc(s.text) + ') Tj ET\n';
+      });
+    }
+
+    // ---- Header (page 1) ----
+    rectFill(0, H - 7, W, 7, COL.accent);
+    drawText(pdfSafe('AI Research Atlas — Ollama conversation'), MX, H - 68, 19, true, COL.ink, false);
+    var metaBits = [];
+    if (snapDate) metaBits.push('Snapshot ' + snapDate);
+    if (modelName) metaBits.push('Model ' + modelName);
+    if (ctxLabel) metaBits.push('Context: ' + ctxLabel);
+    if (metaBits.length) drawText(pdfSafe(metaBits.join('  ·  ')), MX, H - 88, 9.2, false, COL.muted, false);
+    drawText(pdfSafe('Exported ' + exportStr + '  ·  ' + msgs.length + ' message' + (msgs.length === 1 ? '' : 's')), MX, H - 103, 9.2, false, COL.muted, false);
+    y = H - 128;
+
+    if (ctxPapers.length) {
+      drawText(pdfSafe('PAPERS IN CONTEXT'), MX, y, 7.8, true, COL.accent, false);
+      y -= 15;
+      ctxPapers.forEach(function (p) {
+        var line = pdfSafe('[' + (p.arxiv_id ? 'arXiv:' + p.arxiv_id : 'paper') + '] ' + (p.title || ''));
+        var wrapped = pdfWrapRuns([{ text: line, bold: false }], CW - 10, 8.6);
+        wrapped.forEach(function (ln) {
+          ensure(12);
+          drawWrappedLine(ln, MX + 10, y, 8.6, COL.body);
+          y -= 12;
+        });
+        y -= 1.5;
+      });
+      y -= 4;
+    }
+    rule(MX, y, W - MX, COL.rule, 0.8);
+    y -= 24;
+
+    // ---- Messages ----
+    msgs.forEach(function (m) {
+      var role = m.role || 'assistant';
+      var accentCol = role === 'user' ? COL.user : role === 'system' ? COL.muted : m.error ? COL.error : COL.accent;
+      var label = role === 'user' ? 'YOU' : role === 'system' ? 'NOTE' : (role === 'assistant' ? ('OLLAMA' + (m.model ? ' · ' + m.model : '')) : String(role).toUpperCase());
+      var safeLabel = pdfSafe(label).toUpperCase();
+      ensure(48);
+      rectFill(MX, y - 1.2, 5.2, 5.2, accentCol);
+      drawText(safeLabel, MX + 11, y, 8.2, true, accentCol, false);
+      y -= 15;
+      var size = role === 'system' ? 9.2 : 10;
+      var leading = role === 'system' ? 13 : 14.6;
+      var bodyCol = m.error ? COL.error : (role === 'system' ? COL.muted : COL.body);
+      var content = String(m.content || '').replace(/\r\n?/g, '\n');
+      content.split('\n').forEach(function (para) {
+        if (!para.trim()) { y -= leading * 0.5; return; }
+        var heading = para.match(/^\s*#{1,6}\s+(.*)$/);
+        var isBullet = !heading && /^\s*[-*]\s+/.test(para);
+        var lineText = heading ? heading[1] : (isBullet ? para.replace(/^\s*[-*]\s+/, '\u2022 ') : para);
+        var runs = pdfInlineRuns(lineText);
+        if (heading) runs.forEach(function (r) { r.bold = true; });
+        var wrapped = pdfWrapRuns(runs, CW, size);
+        wrapped.forEach(function (ln) {
+          ensure(leading + 1);
+          drawWrappedLine(ln, MX, y, size, bodyCol);
+          y -= leading;
+        });
+      });
+      y -= 11;
+    });
+    if (!cur) cur = '';
+    pages.push(cur);
+    if (!pages.length) pages.push('');
+
+    // ---- Serialize PDF ----
+    var pageCount = pages.length;
+    function footer(i) {
+      var s = '';
+      s += COL.rule + ' RG 0.7 w ' + fmt(MX) + ' 44 m ' + fmt(W - MX) + ' 44 l S\n';
+      var left = pdfSafe('AI Research Atlas · Ollama conversation');
+      s += COL.muted + ' rg BT /F1 8 Tf 1 0 0 1 ' + fmt(MX) + ' 30 Tm (' + pdfEsc(left) + ') Tj ET\n';
+      var right = pdfSafe('Page ' + (i + 1) + ' of ' + pageCount);
+      var rx = W - MX - pdfSafeWidth(right, 8, false);
+      s += COL.muted + ' rg BT /F1 8 Tf 1 0 0 1 ' + fmt(rx) + ' 30 Tm (' + pdfEsc(right) + ') Tj ET\n';
+      return s;
+    }
+
+    var total = 5 + pageCount * 2;
+    var objs = new Array(total + 1);
+    var infoDate = 'D:' + now.getUTCFullYear() + pdfPad2(now.getUTCMonth() + 1) + pdfPad2(now.getUTCDate()) +
+      pdfPad2(now.getUTCHours()) + pdfPad2(now.getUTCMinutes()) + pdfPad2(now.getUTCSeconds()) + 'Z';
+    objs[1] = '<< /Type /Catalog /Pages 2 0 R >>';
+    var kids = [];
+    for (var pi = 0; pi < pageCount; pi++) kids.push((6 + pi * 2) + ' 0 R');
+    objs[2] = '<< /Type /Pages /Kids [' + kids.join(' ') + '] /Count ' + pageCount + ' >>';
+    objs[3] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
+    objs[4] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
+    objs[5] = '<< /Title (' + pdfEsc(pdfSafe('AI Research Atlas - Ollama conversation')) + ')' +
+      ' /Author (' + pdfEsc(pdfSafe('AI Research Atlas')) + ')' +
+      ' /Subject (' + pdfEsc(pdfSafe('Ollama summary and chat transcript' + (snapDate ? ' - snapshot ' + snapDate : ''))) + ')' +
+      ' /Creator (' + pdfEsc(pdfSafe('AI Research Atlas')) + ')' +
+      ' /Producer (' + pdfEsc(pdfSafe('AI Research Atlas built-in PDF export')) + ')' +
+      ' /CreationDate (' + infoDate + ') >>';
+    for (pi = 0; pi < pageCount; pi++) {
+      var pnum = 6 + pi * 2, cnum = pnum + 1;
+      var content = pages[pi] + footer(pi);
+      objs[pnum] = '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + W + ' ' + H + ']' +
+        ' /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ' + cnum + ' 0 R >>';
+      objs[cnum] = '<< /Length ' + content.length + ' >>\nstream\n' + content + 'endstream';
+    }
+    var pdf = '%PDF-1.4\n%\xE2\xE3\xCF\xD3\n';
+    var offsets = [0];
+    for (var oi = 1; oi <= total; oi++) {
+      offsets[oi] = pdf.length;
+      pdf += oi + ' 0 obj\n' + objs[oi] + '\nendobj\n';
+    }
+    var xrefPos = pdf.length;
+    pdf += 'xref\n0 ' + (total + 1) + '\n0000000000 65535 f \n';
+    for (oi = 1; oi <= total; oi++) pdf += ('0000000000' + offsets[oi]).slice(-10) + ' 00000 n \n';
+    pdf += 'trailer\n<< /Size ' + (total + 1) + ' /Root 1 0 R /Info 5 0 R >>\nstartxref\n' + xrefPos + '\n%%EOF\n';
+    var bytes = new Uint8Array(pdf.length);
+    for (var bi = 0; bi < pdf.length; bi++) bytes[bi] = pdf.charCodeAt(bi) & 0xFF;
+    return bytes;
+  }
+
+  function aiDownloadPdf() {
+    if (state.ai.busy) return;
+    if (!state.ai.messages.length) { showToast('Nothing to export yet — summarize or ask a question first.'); return; }
+    try {
+      var bytes = buildAiPdfBytes();
+      var filename = 'ai-research-atlas-ollama-' + (state.date || 'snapshot') + '.pdf';
+      var blob = new Blob([bytes], { type: 'application/pdf' });
+      var url = URL.createObjectURL(blob);
+      var link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      link.rel = 'noopener';
+      link.style.display = 'none';
+      document.body.appendChild(link);
+      link.click();
+      setTimeout(function () {
+        try { link.remove(); URL.revokeObjectURL(url); } catch (e) { /* ignore */ }
+      }, 15000);
+      showToast('Conversation PDF downloaded · ' + filename);
+    } catch (err) {
+      showToast('Could not create the PDF: ' + (err && err.message ? err.message : String(err)));
+    }
+  }
+
   /* ---------------- events & boot ---------------- */
 
   els.aiClose.addEventListener('click', closeAi);
   els.aiToggle.addEventListener('click', toggleAi);
+  if (els.aiMin) els.aiMin.addEventListener('click', function () { aiSetCollapsed(!state.ai.collapsed); });
+  initAiDrag();
   els.detailsClose.addEventListener('click', clearSelection);
   els.trendsClose.addEventListener('click', closeTrends);
   els.trendsToggle.addEventListener('click', toggleTrends);
